@@ -4,15 +4,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import com.example.crisalida.data.posicionDelCursorTrasDictar
-import com.example.crisalida.data.unirDictado
+import com.example.crisalida.data.insertarDictado
 
 /**
- * Campo de texto largo que sabe dónde está el cursor (issue 11.1).
+ * Campo de texto largo que sabe dónde está el cursor (issues 11.1 y 11.1.1).
  *
- * Con un campo de texto normal (que recibe solo un String), cuando el texto cambia desde fuera, como al dictar,
- * el cursor se queda donde estaba. Este estado guarda el texto junto con el cursor, para poder ponerlo al final de
- * lo dictado. El texto de la pantalla (el String de siempre) sigue siendo el que manda: aquí solo se sincroniza.
+ * Con un campo de texto normal (que recibe solo un String) no se puede saber ni mover el cursor. Este estado guarda
+ * el texto junto con el cursor, para dictar justo donde está (por defecto, al final) y dejarlo al final de lo
+ * dictado. El texto de la pantalla (el String de siempre) sigue siendo el que manda: aquí solo se sincroniza.
  *
  * Uso en el campo:
  *   value = campo.valor, onValueChange = campo::alEscribir, modifier = Modifier.focusRequester(campo.enfoque)
@@ -39,18 +38,24 @@ class CampoConDictado internal constructor(
         escribirTexto(nuevo.text)
     }
 
-    /** Agrega lo dictado al final de lo escrito y deja el cursor al final del texto agregado. */
+    /**
+     * Inserta lo dictado donde está el cursor (al final si la persona no lo movió) y deja el cursor justo después de
+     * lo insertado, para que el siguiente dictado siga desde ahí.
+     */
     fun dictar(frase: String) {
-        val texto = unirDictado(leerTexto(), frase, maximo)
-        valor = TextFieldValue(texto, TextRange(posicionDelCursorTrasDictar(texto)))
-        escribirTexto(texto)
+        val resultado = insertarDictado(leerTexto(), frase, valor.selection.max, maximo)
+        valor = TextFieldValue(resultado.texto, TextRange(resultado.cursor))
+        escribirTexto(resultado.texto)
         pedidosDeEnfoque++
     }
 
     /** Si el texto cambió por otro lado (se guardó y se limpió, se restauró un borrador, se aplicó el máximo). */
     internal fun sincronizar(texto: String) {
         if (valor.text != texto) {
-            valor = TextFieldValue(texto, TextRange(valor.selection.end.coerceIn(0, texto.length)))
+            // si el campo estaba vacío y el texto llega de fuera (un borrador), el cursor va al final;
+            // si no, se conserva donde estaba (por ejemplo cuando se aplica el máximo de caracteres)
+            val cursor = if (valor.text.isEmpty()) texto.length else valor.selection.end.coerceIn(0, texto.length)
+            valor = TextFieldValue(texto, TextRange(cursor))
         }
     }
 }
