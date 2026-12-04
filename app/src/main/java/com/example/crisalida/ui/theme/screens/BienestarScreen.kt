@@ -12,13 +12,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.crisalida.ui.theme.*
-import com.example.crisalida.data.unirDictado
 import com.example.crisalida.data.BienestarRepositorio
 import com.example.crisalida.data.FloresResponse
 import com.example.crisalida.data.ProgresoRepositorio
@@ -400,11 +400,15 @@ fun BienestarScreen(
                                         color = ColorTextoPrincipal
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
+                                    val campoReflexion = rememberCampoConDictado(
+                                        texto = respuestasPreguntas[index] ?: "",
+                                        alCambiar = { respuestasPreguntas[index] = it }
+                                    )
                                     OutlinedTextField(
-                                        value = respuestasPreguntas[index] ?: "",
-                                        onValueChange = { respuestasPreguntas[index] = it },
+                                        value = campoReflexion.valor,
+                                        onValueChange = campoReflexion::alEscribir,
                                         placeholder = { Text("Escribe tu reflexión...", fontFamily = JakartaSansFont, fontSize = 13.sp) },
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().focusRequester(campoReflexion.enfoque),
                                         shape = RoundedCornerShape(8.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
                                             focusedContainerColor = Paleta.tarjeta,
@@ -415,7 +419,7 @@ fun BienestarScreen(
                                         textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    BotonDictado(alDictar = { respuestasPreguntas[index] = unirDictado(respuestasPreguntas[index] ?: "", it) })
+                                    BotonDictado(alDictar = { campoReflexion.dictar(it) })
                                 }
                             }
                         }
@@ -468,9 +472,10 @@ fun BienestarScreen(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
 
+                            val campoBitacora = rememberCampoConDictado(texto = textoBitacora, alCambiar = { textoBitacora = it })
                             OutlinedTextField(
-                                value = textoBitacora,
-                                onValueChange = { textoBitacora = it },
+                                value = campoBitacora.valor,
+                                onValueChange = campoBitacora::alEscribir,
                                 placeholder = {
                                     Text(
                                         "Si las palabras quieren salir, déjalas rodar sin corregirte ni juzgarte...",
@@ -481,7 +486,8 @@ fun BienestarScreen(
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 140.dp),
+                                    .heightIn(min = 140.dp)
+                                    .focusRequester(campoBitacora.enfoque),
                                 shape = RoundedCornerShape(10.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedContainerColor = Paleta.tarjeta,
@@ -492,7 +498,7 @@ fun BienestarScreen(
                                 textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 15.sp, color = ColorTextoPrincipal)
                             )
                             Spacer(modifier = Modifier.height(6.dp))
-                            BotonDictado(alDictar = { textoBitacora = unirDictado(textoBitacora, it) })
+                            BotonDictado(alDictar = { campoBitacora.dictar(it) })
 
                             Spacer(modifier = Modifier.height(14.dp))
 
