@@ -26,6 +26,12 @@ fun unirDictado(actual: String, dictado: String, maximo: Int = Int.MAX_VALUE): S
 }
 
 /**
+ * Dónde queda el cursor después de dictar (issue 11.1): al final del texto resultante, que es justo donde termina
+ * lo que se agregó (unirDictado siempre agrega al final y respeta el máximo de caracteres).
+ */
+fun posicionDelCursorTrasDictar(textoResultante: String): Int = textoResultante.length
+
+/**
  * Mensaje en español claro para cada código de error de SpeechRecognizer. Devuelve null cuando el error no debe
  * mostrarse (el 5 es la cancelación que hace la propia app al salir de la pantalla).
  */

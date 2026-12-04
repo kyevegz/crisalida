@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import android.Manifest
@@ -17,7 +18,6 @@ import com.example.crisalida.data.FotosCamara
 import com.example.crisalida.data.Haptica
 import com.example.crisalida.data.ProgresoRepositorio
 import com.example.crisalida.data.Sonido
-import com.example.crisalida.data.unirDictado
 import com.example.crisalida.data.MarketplaceRepositorio
 import androidx.compose.ui.platform.LocalContext
 import com.example.crisalida.data.MiniaturaLocal
@@ -662,17 +662,18 @@ fun PublicarProductoScreen(
 
                         Text(text = "Descripción", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
                         Spacer(modifier = Modifier.height(4.dp))
+                        val campoDescripcion = rememberCampoConDictado(texto = descripcion, alCambiar = { descripcion = it })
                         OutlinedTextField(
-                            value = descripcion,
-                            onValueChange = { descripcion = it },
+                            value = campoDescripcion.valor,
+                            onValueChange = campoDescripcion::alEscribir,
                             placeholder = { Text("Detalla los materiales, duración o lo que incluye tu servicio...", fontFamily = JakartaSansFont, fontSize = 13.sp) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp).focusRequester(campoDescripcion.enfoque),
                             shape = RoundedCornerShape(8.dp),
                             colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Paleta.tarjeta, unfocusedContainerColor = Paleta.tarjeta, focusedBorderColor = MkTitulo, unfocusedBorderColor = ColorCamposFondo),
                             textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
-                        BotonDictado(alDictar = { descripcion = unirDictado(descripcion, it) })
+                        BotonDictado(alDictar = { campoDescripcion.dictar(it) })
                     }
                 }
 

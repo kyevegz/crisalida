@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -41,7 +42,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.crisalida.data.Haptica
-import com.example.crisalida.data.unirDictado
 import com.example.crisalida.data.MarketplaceRepositorio
 import com.example.crisalida.data.MiniaturaLocal
 import com.example.crisalida.data.prepararFoto
@@ -353,7 +353,13 @@ fun PublicarRetoScreen(
 
                             // ---- descripción
                             Etiqueta("Descripción")
+                            val campoDescripcion = rememberCampoConDictado(
+                                texto = descripcion,
+                                alCambiar = { descripcion = it.take(MAX_DESCRIPCION); quitarError("descripcion") },
+                                maximo = MAX_DESCRIPCION
+                            )
                             CampoTexto(
+                                campo = campoDescripcion,
                                 valor = descripcion,
                                 onCambio = { descripcion = it.take(MAX_DESCRIPCION); quitarError("descripcion") },
                                 placeholder = "Cuenta qué necesitas, para cuándo y cómo quieres recibirlo.",
@@ -362,7 +368,7 @@ fun PublicarRetoScreen(
                                 capitalizacion = KeyboardCapitalization.Sentences,
                                 lineasMin = 4
                             )
-                            BotonDictado(alDictar = { descripcion = unirDictado(descripcion, it, MAX_DESCRIPCION); quitarError("descripcion") })
+                            BotonDictado(alDictar = { campoDescripcion.dictar(it) })
 
                             // ---- recompensa
                             Etiqueta("Recompensa")
@@ -599,27 +605,52 @@ private fun CampoTexto(
     error: String?,
     contador: String,
     capitalizacion: KeyboardCapitalization,
-    lineasMin: Int = 1
+    lineasMin: Int = 1,
+    campo: CampoConDictado? = null   // solo para el campo que tiene botón de dictado (issue 11.1)
 ) {
-    OutlinedTextField(
-        value = valor,
-        onValueChange = onCambio,
-        placeholder = { Text(placeholder, fontFamily = JakartaSansFont, fontSize = 14.sp) },
-        isError = error != null,
-        supportingText = {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text(error.orEmpty(), color = PrError, modifier = Modifier.weight(1f))
-                Text(contador, color = PrGris)
-            }
-        },
-        singleLine = lineasMin == 1,
-        minLines = lineasMin,
-        keyboardOptions = KeyboardOptions(capitalization = capitalizacion),
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = coloresCampo(),
-        textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 15.sp, color = PrTexto)
-    )
+    val marcador: @Composable () -> Unit = { Text(placeholder, fontFamily = JakartaSansFont, fontSize = 14.sp) }
+    val ayuda: @Composable () -> Unit = {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(error.orEmpty(), color = PrError, modifier = Modifier.weight(1f))
+            Text(contador, color = PrGris)
+        }
+    }
+    val opciones = KeyboardOptions(capitalization = capitalizacion)
+    val colores = coloresCampo()
+    val estilo = TextStyle(fontFamily = JakartaSansFont, fontSize = 15.sp, color = PrTexto)
+
+    if (campo != null) {
+        // con cursor propio: después de dictar, el cursor queda al final y el campo recibe el foco
+        OutlinedTextField(
+            value = campo.valor,
+            onValueChange = campo::alEscribir,
+            placeholder = marcador,
+            isError = error != null,
+            supportingText = ayuda,
+            singleLine = lineasMin == 1,
+            minLines = lineasMin,
+            keyboardOptions = opciones,
+            modifier = Modifier.fillMaxWidth().focusRequester(campo.enfoque),
+            shape = RoundedCornerShape(8.dp),
+            colors = colores,
+            textStyle = estilo
+        )
+    } else {
+        OutlinedTextField(
+            value = valor,
+            onValueChange = onCambio,
+            placeholder = marcador,
+            isError = error != null,
+            supportingText = ayuda,
+            singleLine = lineasMin == 1,
+            minLines = lineasMin,
+            keyboardOptions = opciones,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(8.dp),
+            colors = colores,
+            textStyle = estilo
+        )
+    }
 }
 
 @Composable
