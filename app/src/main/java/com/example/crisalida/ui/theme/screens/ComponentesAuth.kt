@@ -1,6 +1,7 @@
 package com.example.crisalida.ui.theme.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,16 +11,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.crisalida.data.casillaActivaDelPin
 import com.example.crisalida.ui.theme.ColorCamposFondo
 import com.example.crisalida.ui.theme.ColorFondoApp
 import com.example.crisalida.ui.theme.ColorTextoPrincipal
@@ -54,7 +62,9 @@ fun ContenedorAcceso(contenido: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-// los 6 cuadritos del PIN: se reparten el ancho disponible (caben en 320 dp) y crecen si el texto es grande
+// los 6 cuadritos del PIN: se reparten el ancho disponible (caben en 320 dp) y crecen si el texto es grande.
+// El campo que recibe el teclado es invisible, así que NO se dibuja su cursor (issue 11.2): la casilla que sigue por
+// llenar se marca con un borde (color vino en claro y rosa en oscuro, el mismo de la app)
 @Composable
 fun CasillasPin(
     pin: String,
@@ -62,13 +72,19 @@ fun CasillasPin(
     onCambio: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var enFoco by remember { mutableStateOf(false) }
+    val activa = casillaActivaDelPin(pin.length, enFoco)
+
     Box(modifier = modifier.fillMaxWidth()) {
         // campo invisible que recibe el teclado
         BasicTextField(
             value = pin,
             onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) onCambio(it) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            modifier = Modifier.matchParentSize(),
+            cursorBrush = SolidColor(Color.Transparent),   // sin cursor parpadeante sobre la primera casilla
+            modifier = Modifier
+                .matchParentSize()
+                .onFocusChanged { enFoco = it.isFocused },
             textStyle = TextStyle(color = Color.Transparent)
         )
 
@@ -86,7 +102,11 @@ fun CasillasPin(
                         .weight(1f)
                         .heightIn(min = 54.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(ColorCamposFondo),
+                        .background(ColorCamposFondo)
+                        .then(
+                            if (i == activa) Modifier.border(2.dp, Paleta.vino, RoundedCornerShape(8.dp))
+                            else Modifier
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
