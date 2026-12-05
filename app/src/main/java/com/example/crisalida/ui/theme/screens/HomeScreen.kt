@@ -569,6 +569,9 @@ fun HomeScreen(
                         }
                         Spacer(modifier = Modifier.height(38.dp))
                     }
+
+                    // líneas de ayuda, al final del Inicio de la vendedora (issue 12.1)
+                    TarjetaLineasAyuda(modifier = Modifier.padding(horizontal = MargenTarjetas))
                 }   // fin de lo que ve la vendedora
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -669,6 +672,10 @@ private fun InicioCompradora(
 
     Spacer(modifier = Modifier.height(4.dp))
     BotonInicio("Ir a marketplace") { onNavigate("marketplace") }
+
+    // líneas de ayuda, debajo de la sugerencia del marketplace (issue 12.1)
+    Spacer(modifier = Modifier.height(24.dp))
+    TarjetaLineasAyuda(modifier = Modifier.padding(horizontal = MargenTarjetas))
 
     Spacer(modifier = Modifier.height(24.dp))
     TituloInicio("O publica un microrreto")

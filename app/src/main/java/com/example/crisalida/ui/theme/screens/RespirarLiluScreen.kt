@@ -251,38 +251,8 @@ fun RespirarLiluScreen(
 
                 Spacer(modifier = Modifier.height(36.dp))
 
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MkFondoTarjetaAyuda),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.Start
-                    ) {
-                        Text(
-                            text = "Si necesitas ayuda, recuerda que Guanajuato cuenta con líneas de atención gratuitas, confidenciales y especializadas que operan las 24 horas del día, además de los números nacionales de emergencia.",
-                            fontFamily = JakartaSansFont,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            color = MkTextoAyudaGris
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        //lista de números interactivos
-                        BotonTelefonoAyuda(numero = "9-1-1", descripcion = "Emergencias en curso", context = context)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        BotonTelefonoAyuda(numero = "0-7-5", descripcion = "Línea de Atención a las Mujeres", context = context)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        BotonTelefonoAyuda(numero = "473 164 0369", descripcion = "WhatsApp de Apoyo a Mujeres", context = context)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        BotonTelefonoAyuda(numero = "0-8-9", descripcion = "Denuncia Anónima", context = context)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        BotonTelefonoAyuda(numero = "800 290 0024", descripcion = "Línea de salud mental", context = context)
-                    }
-                }
+                // líneas de ayuda: el mismo componente que usa Inicio (issue 12.1)
+                TarjetaLineasAyuda(conTitulo = false)
 
                 Spacer(modifier = Modifier.height(32.dp))
             }
@@ -414,48 +384,4 @@ fun FraseFlotante(texto: String, align: TextAlign) {
             .fillMaxWidth(0.9f)
             .padding(horizontal = 8.dp)
     )
-}
-
-@Composable
-fun BotonTelefonoAyuda(
-    numero: String,
-    descripcion: String,
-    context: android.content.Context
-) {
-    Surface(
-        onClick = {
-            val limpiarNumero = numero.replace(Regex("[^0-9+]"), "")
-            val intent = Intent(Intent.ACTION_DIAL).apply {
-                data = Uri.parse("tel:$limpiarNumero")
-            }
-            context.startActivity(intent)
-        },
-        shape = RoundedCornerShape(10.dp),
-        color = Paleta.blanco.copy(alpha = 0.85f),
-        shadowElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Phone,
-                contentDescription = "Llamar",
-                tint = MkTitulo,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                modifier = Modifier.weight(1f),
-                text = "$numero ($descripcion)",
-                fontFamily = JakartaSansFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.5.sp,
-                color = MkTitulo
-            )
-        }
-    }
 }
