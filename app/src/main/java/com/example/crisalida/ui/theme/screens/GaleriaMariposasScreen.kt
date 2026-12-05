@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -126,7 +127,7 @@ fun GaleriaMariposasScreen(onCerrar: () -> Unit) {
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = PaletaGaleria.cFFFFFF),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        modifier = Modifier.clickable { abierta = m }
+                        modifier = Modifier.clickable(role = Role.Button) { abierta = m }
                     ) {
                         Column {
                             Box(

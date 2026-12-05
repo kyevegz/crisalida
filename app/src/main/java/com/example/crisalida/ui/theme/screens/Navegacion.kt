@@ -158,7 +158,7 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
             ConEscalaDeTexto(tope = 2f) { BienestarScreen(onNavigate = ir, onVerRegistros = { navController.navigate("bienestar_registros") }) }
         }
     }
-    composable("mascota") { SoloVendedora(navController) { ConEscalaDeTexto { MascotaScreen (onNavigate =  ir) } } }
+    composable("mascota") { SoloVendedora(navController) { ConEscalaDeTexto(tope = 2f) { MascotaScreen (onNavigate =  ir) } } }
     composable("perfil") {
         val contexto = LocalContext.current
         ConEscalaDeTexto(tope = 2f) {
@@ -177,7 +177,7 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
 
     // pantalla para publicar retos: se hará en su propio issue
     composable("publicar_reto") {
-        ConEscalaDeTexto {
+        ConEscalaDeTexto(tope = 2f) {
             PublicarRetoScreen(
                 onNavigate = ir,
                 // si el servidor dice que falta verificar el correo: se vuelve a la puerta del correo y de ahí a esta pantalla
@@ -189,7 +189,7 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
     }
     composable("configuracion") {
         val contexto = LocalContext.current
-        ConEscalaDeTexto {
+        ConEscalaDeTexto(tope = 2f) {
             ConfiguracionScreen(
                 onNavigate = ir, onVolver = volver,
                 onAbrirRadar = { navController.navigate("radar_vendedora") },
@@ -214,10 +214,10 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
             )
         }
     }
-    composable("respirar_lilu") { SoloVendedora(navController) { ConEscalaDeTexto { RespirarLiluScreen(onNavigate = ir) } } }
-    composable("portafolio_completo") { SoloVendedora(navController) { ConEscalaDeTexto { PortafolioScreen(onNavigate = ir, onEditar = editar) } } }
-    composable("mis_borradores") { SoloVendedora(navController) { ConEscalaDeTexto { MisBorradoresScreen(onNavigate = ir) } } }
-    composable("publicar_producto") { SoloVendedora(navController) { ConEscalaDeTexto { PublicarProductoScreen(onNavigate = ir) } } }
+    composable("respirar_lilu") { SoloVendedora(navController) { ConEscalaDeTexto(tope = 2f) { RespirarLiluScreen(onNavigate = ir) } } }
+    composable("portafolio_completo") { SoloVendedora(navController) { ConEscalaDeTexto(tope = 2f) { PortafolioScreen(onNavigate = ir, onEditar = editar) } } }
+    composable("mis_borradores") { SoloVendedora(navController) { ConEscalaDeTexto(tope = 2f) { MisBorradoresScreen(onNavigate = ir) } } }
+    composable("publicar_producto") { SoloVendedora(navController) { ConEscalaDeTexto(tope = 2f) { PublicarProductoScreen(onNavigate = ir) } } }
 
     composable("reto_detalle/{id}", arguments = argId) { entrada ->
         ConEscalaDeTexto(tope = 2f) {
@@ -234,10 +234,10 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
     }
     composable("editar_publicacion/{id}", arguments = argId) { entrada ->
         SoloVendedora(navController) {
-            ConEscalaDeTexto {
+            ConEscalaDeTexto(tope = 2f) {
                 PublicarProductoScreen(onNavigate = ir, publicacionId = entrada.arguments?.getString("id").orEmpty(), onEditado = volver)
             }
         }
     }
-    composable("bienestar_registros") { SoloVendedora(navController) { ConEscalaDeTexto { BienestarRegistrosScreen(onNavigate = ir, onVolver = volver) } } }
+    composable("bienestar_registros") { SoloVendedora(navController) { ConEscalaDeTexto(tope = 2f) { BienestarRegistrosScreen(onNavigate = ir, onVolver = volver) } } }
 }

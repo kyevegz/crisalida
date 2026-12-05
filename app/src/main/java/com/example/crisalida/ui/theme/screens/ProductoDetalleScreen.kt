@@ -1,5 +1,10 @@
 package com.example.crisalida.ui.theme.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import com.example.crisalida.ui.theme.ColorTextoEnlace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,7 +81,7 @@ fun ProductoDetalleScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState())
                 )
             },
-            confirmButton = { TextButton(onClick = { dialogoCompra = false }) { Text("Entendido", color = ColorBotonEntrar) } },
+            confirmButton = { TextButton(onClick = { dialogoCompra = false }) { Text("Entendido", color = ColorTextoEnlace) } },
             containerColor = Paleta.superficie
         )
     }
@@ -110,7 +115,8 @@ private fun Contenido(p: PublicacionDto, onComprar: () -> Unit, onEditar: () -> 
                         .size(60.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .border(2.dp, if (i == seleccionada) PdVino else Color.Transparent, RoundedCornerShape(8.dp))
-                        .clickable { seleccionada = i }
+                        .selectable(selected = i == seleccionada, onClick = { seleccionada = i }, role = Role.RadioButton)
+                        .semantics { contentDescription = "Foto ${i + 1} de ${p.imagenes.size}" }
                 )
             }
         }
@@ -178,7 +184,7 @@ private fun Contenido(p: PublicacionDto, onComprar: () -> Unit, onEditar: () -> 
         Spacer(Modifier.height(18.dp))
         if (p.esMia) {
             OutlinedButton(onClick = onEditar, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Esta es tu publicación · Editar detalles", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, color = ColorBotonEntrar)
+                Text("Esta es tu publicación · Editar detalles", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, color = ColorTextoEnlace)
             }
         } else {
             Button(

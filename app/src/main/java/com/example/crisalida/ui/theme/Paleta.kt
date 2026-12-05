@@ -72,7 +72,7 @@ object Paleta {
     val barraProgreso: Color get() = Color(0xFFB82C67)   // igual en los dos modos
     val blanco: Color get() = Color(0xFFFFFFFF)   // igual en los dos modos
     val blancoSuave: Color get() = Color(0xFFFFFAFA)   // igual en los dos modos
-    val botonEntrar: Color get() = Color(0xFF9E7E9B)   // igual en los dos modos
+    val botonEntrar: Color get() = Color(0xFF866685)   // igual en los dos modos; 12.9: un poco más profundo para que el texto blanco pase 4.5:1 (antes 3.6:1)
     val botonVino: Color get() = Color(0xFF7A2E50)   // igual en los dos modos
     val campo: Color get() = c(0xFFE8D6DC, 0xFF1F1719)
     val chipNormal: Color get() = c(0xFFE0DCDA, 0xFF1C1A19)
@@ -118,7 +118,7 @@ object Paleta {
     val lila: Color get() = c(0xFFCBB6CC, 0xFF181418)
     val lilaFijo: Color get() = Color(0xFFCBB6CC)   // igual en los dos modos
     val lilaGris: Color get() = c(0xFFD3C8D6, 0xFF19161A)
-    val moradoAcento: Color get() = Color(0xFFA47DAB)   // igual en los dos modos
+    val moradoAcento: Color get() = Color(0xFF8A5F93)   // igual en los dos modos; 12.9: botones del radar con texto claro pasan 4.5:1 (antes 3.1:1)
     val moradoEmergencia: Color get() = Color(0xFF6A3F78)   // 12.9: fondo de «Salida de emergencia»; con textoEmergencia da 6:1 (antes 2.6:1)
     val neutroClaro: Color get() = c(0xFFD9D9D9, 0xFF1A1A1A)
     val oscuro: Color get() = c(0xFF3B1F40, 0xFFE8DAEA)
@@ -137,6 +137,7 @@ object Paleta {
     val tarjetaGris: Color get() = c(0xFFF2F0EF, 0xFF1F1D1C)
     val textoAyuda: Color get() = c(0xFF4A3B43, 0xFFDBD4D8)
     val textoCampo: Color get() = c(0xFF2B2B2B, 0xFFE5E5E5)
+    val textoEnlace: Color get() = c(0xFF7D5D7D, 0xFF9E7E9B)   // 12.9: el lila de siempre cuando se usa COMO TEXTO (sobre el fondo, no como botón)
     val textoEmergencia: Color get() = Color(0xFFEFD6F3)   // igual en los dos modos
     val textoGris: Color get() = c(0xFF545454, 0xFFCECECE)
     val textoNegro: Color get() = c(0xFF000000, 0xFFF2EDEF)

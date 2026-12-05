@@ -1,5 +1,7 @@
 package com.example.crisalida.ui.theme.screens
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -117,7 +119,7 @@ fun MarketplaceScreen(
                         fontSize = 32.sp,
                         lineHeight = 38.sp,
                         color = MkTitulo,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.semantics { heading() }.weight(1f)
                     )
                     Text(
                         text = "${productosFiltrados.size} publicaciones",

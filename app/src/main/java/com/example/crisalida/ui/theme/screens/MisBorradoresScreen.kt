@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import com.example.crisalida.ui.theme.lineasMaximas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -131,7 +132,7 @@ private fun TarjetaBorrador(b: Borradores.Borrador, onAbrir: () -> Unit, onElimi
     val fecha = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale("es", "MX")).format(java.util.Date(b.actualizadoEn))
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MkFondoTarjeta), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(b.titulo, fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MkTitulo, maxLines = 2)
+            Text(b.titulo, fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MkTitulo, maxLines = lineasMaximas(2))
             Text("$tipo$precio", fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkSubtitulo)
             Text("Guardado: $fecha", fontFamily = JakartaSansFont, fontSize = 12.sp, color = MkSubtitulo)
             Spacer(modifier = Modifier.height(8.dp))

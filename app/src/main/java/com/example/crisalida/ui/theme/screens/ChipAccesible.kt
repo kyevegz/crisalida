@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,13 +29,18 @@ fun ChipAccesible(
     alturaPastilla: Dp,
     margenHorizontal: Dp,
     onClick: () -> Unit,
+    multiple: Boolean = false,   // true = varias opciones se pueden marcar a la vez (casilla); false = una sola (botón de opción)
+    habilitado: Boolean = true,
     contenido: @Composable BoxScope.() -> Unit
 ) {
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
             .clip(CircleShape)
-            .selectable(selected = seleccionado, onClick = onClick, role = Role.RadioButton),
+            .then(
+                if (multiple) Modifier.toggleable(value = seleccionado, enabled = habilitado, role = Role.Checkbox, onValueChange = { onClick() })
+                else Modifier.selectable(selected = seleccionado, enabled = habilitado, onClick = onClick, role = Role.RadioButton)
+            ),
         contentAlignment = Alignment.Center
     ) {
         Box(

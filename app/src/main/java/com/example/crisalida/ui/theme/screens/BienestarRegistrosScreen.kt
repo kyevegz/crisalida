@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import com.example.crisalida.ui.theme.ColorTextoEnlace
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -62,7 +63,7 @@ fun BienestarRegistrosScreen(
                                 Text(
                                     titulo, fontFamily = OutfitFont, fontSize = 14.sp,
                                     fontWeight = if (pestana == i) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (pestana == i) ColorBotonEntrar else ColorPlaceholder
+                                    color = if (pestana == i) ColorTextoEnlace else ColorPlaceholder
                                 )
                             }
                         )
@@ -121,7 +122,7 @@ fun BienestarRegistrosScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = ColorBotonEntrar)
                 ) { Text("Borrar", color = Paleta.blanco) }
             },
-            dismissButton = { TextButton(onClick = { porBorrar = null }) { Text("Cancelar", color = ColorBotonEntrar) } },
+            dismissButton = { TextButton(onClick = { porBorrar = null }) { Text("Cancelar", color = ColorTextoEnlace) } },
             containerColor = Paleta.superficie
         )
     }
@@ -129,7 +130,7 @@ fun BienestarRegistrosScreen(
         AlertDialog(
             onDismissRequest = { aviso = null },
             text = { Text(t, fontFamily = JakartaSansFont) },
-            confirmButton = { TextButton(onClick = { aviso = null }) { Text("Entendido", color = ColorBotonEntrar) } },
+            confirmButton = { TextButton(onClick = { aviso = null }) { Text("Entendido", color = ColorTextoEnlace) } },
             containerColor = Paleta.superficie
         )
     }
@@ -155,7 +156,7 @@ private fun TarjetaRegistro(e: EntradaBienestar, onBorrar: () -> Unit) {
                     fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = ColorPlaceholder
                 )
                 TextButton(onClick = onBorrar) {
-                    Text("Borrar", fontFamily = JakartaSansFont, fontSize = 13.sp, color = ColorBotonEntrar)
+                    Text("Borrar", fontFamily = JakartaSansFont, fontSize = 13.sp, color = ColorTextoEnlace)
                 }
             }
             when (e.subtipo) {
@@ -193,6 +194,6 @@ private fun TarjetaRegistro(e: EntradaBienestar, onBorrar: () -> Unit) {
 private fun Escala(titulo: String, valor: Int?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
         Text(titulo, fontFamily = JakartaSansFont, fontSize = 13.sp, color = ColorTextoPrincipal, modifier = Modifier.weight(1f))
-        Text("●".repeat(valor ?: 0) + "○".repeat(5 - (valor ?: 0)), fontSize = 14.sp, color = ColorBotonEntrar)
+        Text("●".repeat(valor ?: 0) + "○".repeat(5 - (valor ?: 0)), fontSize = 14.sp, color = ColorTextoEnlace)
     }
 }

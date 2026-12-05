@@ -1,5 +1,7 @@
 package com.example.crisalida.ui.theme.screens
 
+import androidx.compose.ui.semantics.Role
+import com.example.crisalida.ui.theme.ColorTextoEnlace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,14 +42,14 @@ fun BarraVolver(texto: String = "Volver", onVolver: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onVolver() }
+            .clickable(role = Role.Button) { onVolver() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = ColorBotonEntrar)
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = ColorTextoEnlace)
         Text(
             text = "  $texto",
-            fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ColorBotonEntrar
+            fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ColorTextoEnlace
         )
     }
 }

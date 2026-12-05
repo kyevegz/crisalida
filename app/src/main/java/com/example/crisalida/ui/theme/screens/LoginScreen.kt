@@ -157,7 +157,7 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(
                     onClick = { pinVisible = !pinVisible },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(48.dp)   // 12.9: antes 24 dp
                 ) {
                     Icon(
                         imageVector = if (pinVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
