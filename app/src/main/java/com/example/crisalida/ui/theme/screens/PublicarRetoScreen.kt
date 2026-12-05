@@ -142,7 +142,7 @@ fun PublicarRetoScreen(
     var verFecha by remember { mutableStateOf(false) }
     var verHora by remember { mutableStateOf(false) }
     var avisoBorrador by remember { mutableStateOf<String?>(null) }
-    var borradorGuardado by remember { mutableStateOf(BorradorReto.leer(contexto)) }
+    var borradorId by rememberSaveable { mutableStateOf<String?>(null) }   // el borrador que se está editando (null = todavía no se guarda)
     val enfoqueEncabezado = remember { FocusRequester() }
 
     val campoDescripcion = rememberCampoConDictado(
@@ -156,8 +156,12 @@ fun PublicarRetoScreen(
     fun errorDe(campo: String): String? = if (campo in tocados) pendientes[campo] else null
     fun marcar(campo: String) { tocados = tocados + campo }
 
-    // ---- borrador (un solo reto a la vez, cifrado; no incluye la foto)
-    fun guardarBorrador(): Boolean = BorradorReto.guardar(contexto, datos, paso)
+    // ---- borradores (varios, cifrados; no incluyen la foto). Cada vez que se guarda se actualiza el mismo borrador.
+    fun guardarBorrador(): Boolean {
+        val id = BorradorReto.guardar(contexto, borradorId, datos, paso)
+        if (id != null) borradorId = id
+        return id != null
+    }
     val guardarAlCerrar: () -> Unit = { if (resultado == null && hayContenidoParaBorradorReto(datos)) guardarBorrador() }
     val guardarAlCerrarActual by rememberUpdatedState(guardarAlCerrar)
     DisposableEffect(Unit) {
@@ -223,8 +227,8 @@ fun PublicarRetoScreen(
                 is ResultadoApi.Exito -> {
                     resultado = r.datos
                     retoIdEnviado = r.datos.retoId
-                    BorradorReto.borrar(contexto)
-                    borradorGuardado = null
+                    borradorId?.let { BorradorReto.eliminar(contexto, it) }
+                    borradorId = null
                     Haptica.exito()
                     val bytes = fotoBytes
                     if (bytes != null) subirFoto(r.datos.retoId, bytes)
@@ -245,7 +249,7 @@ fun PublicarRetoScreen(
         titulo = ""; categoriaId = null; descripcion = ""; recompensa = ""
         fechaMillis = null; hora = null; minuto = null
         fotoUri = null; fotoBytes = null; avisoFoto = null; retoIdEnviado = null
-        tocados = emptySet(); errorEnvio = null; resultado = null; paso = 1
+        tocados = emptySet(); errorEnvio = null; resultado = null; paso = 1; borradorId = null
         claveEnvio = UUID.randomUUID().toString()
     }
 
@@ -254,15 +258,16 @@ fun PublicarRetoScreen(
         recompensa = b.datos.recompensa; fechaMillis = b.datos.fechaMillis; hora = b.datos.hora; minuto = b.datos.minuto
         tocados = emptySet(); errorEnvio = null
         paso = b.paso
-        borradorGuardado = null
+        borradorId = b.id
     }
 
-    // «Continuar» desde el Perfil: se retoma el borrador sin volver a preguntar
+    // «Abrir y editar» desde Perfil → Mis borradores: se abre ese borrador en el paso donde se quedó
     LaunchedEffect(Unit) {
-        if (BorradorReto.continuarAlAbrir) {
-            BorradorReto.continuarAlAbrir = false
-            val guardado = borradorGuardado
-            if (guardado != null && resultado == null && !hayContenidoParaBorradorReto(datos)) continuarBorrador(guardado)
+        val id = BorradorReto.porAbrir ?: return@LaunchedEffect
+        BorradorReto.porAbrir = null
+        if (resultado == null && !hayContenidoParaBorradorReto(datos)) {
+            val guardado = withContext(Dispatchers.IO) { BorradorReto.obtener(contexto, id) }
+            if (guardado != null) continuarBorrador(guardado)
         }
     }
 
@@ -590,6 +595,8 @@ fun PublicarRetoScreen(
                         onClick = {
                             avisoBorrador = when {
                                 !hayContenidoParaBorradorReto(datos) -> "Escribe algo para poder guardar el borrador."
+                                borradorId == null && BorradorReto.lleno(contexto) ->
+                                    "Ya tienes ${BorradorReto.MAXIMO} borradores. Elimina uno en Perfil, «Mis borradores», para guardar este."
                                 guardarBorrador() -> "Borrador guardado. Lo encuentras en Perfil, «Mis borradores»."
                                 else -> "No pudimos guardar el borrador. Inténtalo de nuevo."
                             }

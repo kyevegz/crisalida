@@ -83,7 +83,7 @@ object Borradores {
             AlmacenamientoCifrado.borrar(contexto, LISTA)
             AlmacenamientoCifrado.borrar(contexto, INTERRUMPIDO)
             AlmacenamientoCifrado.borrar(contexto, UNICO_ANTIGUO)
-            BorradorReto.borrar(contexto)
+            BorradorReto.borrarTodos(contexto)
             contexto.applicationContext.getSharedPreferences("crisalida_borradores", Context.MODE_PRIVATE)
                 .edit().remove("publicacion").commit()
             porAbrir = null
