@@ -1037,7 +1037,7 @@ private fun ContenidoPerfilCompradora(
             .background(MkBarraFondo)
             .selectableGroup()
     ) {
-        listOf("Mis retos", "Mis compras").forEachIndexed { i, texto ->
+        listOf("Mis retos", "Mis compras", "Mis borradores").forEachIndexed { i, texto ->
             val seleccionada = pestana == i
             Box(
                 modifier = Modifier
@@ -1052,7 +1052,9 @@ private fun ContenidoPerfilCompradora(
                     text = texto,
                     fontFamily = OutfitFont,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                     color = if (seleccionada) Paleta.blanco else MkSubtitulo
                 )
             }
@@ -1074,6 +1076,8 @@ private fun ContenidoPerfilCompradora(
                 fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Paleta.blanco
             )
         }
+    } else if (pestana == 2) {
+        SeccionBorradoresReto(onPublicarReto = onPublicarReto)   // el reto que dejó a medias (issue 12.3)
     } else {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
