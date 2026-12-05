@@ -1,0 +1,55 @@
+# Corre las pruebas unitarias en cada pull request y en cada cambio a master (issue 12.10).
+# Si alguna prueba falla, el PR se marca en rojo con una ✗ (y se puede exigir en Settings → Branches).
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+# si se sube un commit nuevo al mismo PR, se cancela la corrida anterior
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas-unitarias:
+    name: Pruebas unitarias
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      # el proyecto pide JDK 25 (gradle/gradle-daemon-jvm.properties)
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # instala el SDK de Android y acepta sus licencias (Gradle baja la plataforma que necesite)
+      - name: Instalar el SDK de Android
+        uses: android-actions/setup-android@v3
+
+      # guarda en caché las dependencias de Gradle para que las siguientes corridas sean más rápidas
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Dar permiso de ejecución a gradlew
+        run: chmod +x ./gradlew
+
+      - name: Correr las pruebas unitarias
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      # si algo falla, el reporte con el detalle de cada prueba se puede descargar desde la corrida
+      - name: Guardar el reporte de pruebas
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-pruebas
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
