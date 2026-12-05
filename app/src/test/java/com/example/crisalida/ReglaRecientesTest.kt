@@ -99,6 +99,26 @@ class ReglaRecientesTest {
     }
 
     @Test
+    fun elRegistroYLosFormulariosDeDatosPersonalesSonSensibles() {
+        listOf(
+            "completar_datos",
+            "register/{rol}", "register/compradora", "register/vendedora",      // patrón de la navegación y ruta concreta
+            "requiere_correo/{destino}", "requiere_correo/publicar_reto"
+        ).forEach { assertTrue(esRutaSensible(it)) }
+    }
+
+    @Test
+    fun rutasParecidasPeroDistintasNoSeConfunden() {
+        listOf("registerOtraCosa", "register", "requiere_correo", "elegir_rol", "aviso", "completar_datos_extra").forEach { assertFalse(esRutaSensible(it)) }
+    }
+
+    @Test
+    fun enElRegistroLaMiniaturaSaleEnBlancoYEnCamuflajeNo() {
+        assertTrue(debeOcultarEnRecientes(false, false, esRutaSensible("register/compradora"), false))
+        assertFalse(debeOcultarEnRecientes(true, false, esRutaSensible("register/compradora"), false))
+    }
+
+    @Test
     fun lasRutasDeCodigosDeRecuperacionSiempreSonSeguras() {
         listOf("codigo_recuperacion", "recuperar_pin_codigo", "recuperar_pin_correo").forEach { assertTrue(esRutaSiempreSegura(it)) }
         assertFalse(esRutaSiempreSegura("perfil"))

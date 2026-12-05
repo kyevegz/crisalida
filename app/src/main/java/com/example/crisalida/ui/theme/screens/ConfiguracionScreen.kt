@@ -161,7 +161,7 @@ private fun ContenidoConfiguracion(
                 FilaInterruptor(
                     titulo = "Ocultar la app en recientes",
                     descripcion = "Apagado: la vista de aplicaciones recientes muestra el contenido de Crisálida, " +
-                            "menos en Bienestar, Perfil, Configuración y los códigos de recuperación, que siempre salen en blanco. " +
+                            "menos en Bienestar, Perfil, Configuración, el registro y los códigos de recuperación, que siempre salen en blanco. " +
                             "Encendido: sale en blanco en todas las pantallas. Se conserva aunque cierres la app.",
                     activado = ProteccionPantalla.ocultarEnRecientes,
                     onCambio = { ProteccionPantalla.cambiarOcultarEnRecientes(contexto, it) }
