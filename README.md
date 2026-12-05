@@ -33,6 +33,7 @@ También puedes crear una cuenta nueva con **Crear cuenta**: eliges seudónimo, 
 - Las compradoras solo ven la **zona pública** del producto. La dirección real se guarda **cifrada** y solo la ve quien publicó.
 - Los textos públicos rechazan teléfonos, correos y ligas.
 - Las reflexiones y la bitácora se guardan **cifradas (AES-256-GCM) en el servidor**. La llave vive en el servidor.
+- En la vista de **aplicaciones recientes** se ve el contenido de la app, salvo en las pantallas sensibles (bienestar, bitácora, perfil, configuración, registro, formularios de correo y datos, y códigos de recuperación), donde la miniatura sale en blanco. En Configuración → Seguridad, «Ocultar la app en recientes» la deja en blanco en todas las pantallas. El bloqueo de capturas de pantalla en pantallas sensibles es aparte y se puede apagar. En modo camuflaje no se oculta nada.
 
 ## Limitaciones hasta la versión de prueba actual
 - El **proceso formal de compra** (pago en custodia y confirmación de entrega) aún no está disponible: "Comprar" muestra un aviso.
