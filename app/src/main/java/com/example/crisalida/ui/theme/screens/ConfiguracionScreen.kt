@@ -153,10 +153,18 @@ private fun ContenidoConfiguracion(
                 Spacer(modifier = Modifier.height(16.dp))
                 FilaInterruptor(
                     titulo = "Bloquear capturas de pantalla",
-                    descripcion = "Impide capturar o grabar la pantalla en Bienestar, Perfil y Configuración. " +
-                            "En «apps recientes» el contenido de la app siempre se oculta.",
+                    descripcion = "Impide capturar o grabar la pantalla en Bienestar, Perfil y Configuración.",
                     activado = ProteccionPantalla.bloquearCapturas,
                     onCambio = { ProteccionPantalla.cambiar(contexto, it) }
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                FilaInterruptor(
+                    titulo = "Ocultar la app en recientes",
+                    descripcion = "Apagado: la vista de aplicaciones recientes muestra el contenido de Crisálida, " +
+                            "menos en Bienestar, Perfil, Configuración y los códigos de recuperación, que siempre salen en blanco. " +
+                            "Encendido: sale en blanco en todas las pantallas. Se conserva aunque cierres la app.",
+                    activado = ProteccionPantalla.ocultarEnRecientes,
+                    onCambio = { ProteccionPantalla.cambiarOcultarEnRecientes(contexto, it) }
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 TextoProximamente("Aquí podrás cambiar tu PIN y administrar tu código de recuperación.")

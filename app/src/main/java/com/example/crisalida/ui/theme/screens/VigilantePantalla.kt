@@ -17,6 +17,8 @@ fun VigilantePantalla(navController: NavHostController) {
     val ruta = navController.currentBackStackEntryAsState().value?.destination?.route
     @Suppress("UNUSED_VARIABLE")
     val bloquear = ProteccionPantalla.bloquearCapturas   // se lee para volver a aplicar cuando cambie el interruptor
+    @Suppress("UNUSED_VARIABLE")
+    val ocultar = ProteccionPantalla.ocultarEnRecientes   // y también cuando cambie «Ocultar la app en recientes»
     SideEffect {
         ProteccionPantalla.alCambiarRuta(ruta)
         actividad?.let { ProteccionPantalla.aplicar(it) }
