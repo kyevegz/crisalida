@@ -303,7 +303,7 @@ interface ApiService {
 // Los dos roles de la app. El rol se elige al registrarse y viaja en la sesión.
 // Versión del aviso de privacidad y términos que muestra la app. Debe ser igual a AVISO_VERSION del servidor
 // (si el servidor la sube, el registro y el login piden aceptar otra vez; la app se actualiza con la nueva versión).
-const val VERSION_AVISO = "1"
+const val VERSION_AVISO = "2"
 
 const val ROL_VENDEDORA = "vendedora"
 const val ROL_COMPRADORA = "compradora"
