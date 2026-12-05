@@ -11,7 +11,6 @@ import com.example.crisalida.data.pasoSiguienteReto
 import com.example.crisalida.data.pasoValidoReto
 import com.example.crisalida.data.primerPasoConErroresReto
 import com.example.crisalida.data.puedeAvanzarReto
-import com.example.crisalida.data.textoDeLoQueFaltaReto
 import com.example.crisalida.data.textoIndicadorPasoReto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,14 +54,14 @@ class PasosRetoTest {
 
     @Test
     fun elTituloNecesitaAlMenosCincoLetrasSinContarEspaciosDeLosLados() {
-        assertEquals("Escribe un título de al menos 5 letras.", e(1, paso1Completo.copy(titulo = "  Hola ")).get("titulo"))
+        assertEquals("Al título le falta 1 carácter (mínimo 5).", e(1, paso1Completo.copy(titulo = "  Hola ")).get("titulo"))
         assertTrue(e(1, paso1Completo.copy(titulo = "Holas")).isEmpty())
     }
 
     @Test
     fun laDescripcionNecesitaAlMenosVeinteCaracteres() {
         assertEquals(
-            "Cuéntanos un poco más: escribe al menos 20 caracteres.",
+            "A la descripción le falta 1 carácter (mínimo 20).",
             e(1, paso1Completo.copy(descripcion = "a".repeat(19))).get("descripcion")
         )
         assertTrue(e(1, paso1Completo.copy(descripcion = "a".repeat(20))).isEmpty())
@@ -82,11 +81,10 @@ class PasosRetoTest {
 
     @Test
     fun laRecompensaDebeEstarEntre10Y5000() {
-        val mensaje = "La recompensa debe estar entre \$10 y \$5,000 MXN."
-        assertEquals(mensaje, e(2, completo.copy(recompensa = "9.99")).get("recompensa"))
-        assertEquals(mensaje, e(2, completo.copy(recompensa = "5000.01")).get("recompensa"))
-        assertEquals(mensaje, e(2, completo.copy(recompensa = "")).get("recompensa"))
-        assertEquals(mensaje, e(2, completo.copy(recompensa = ".")).get("recompensa"))
+        assertTrue(e(2, completo.copy(recompensa = "9.99")).containsKey("recompensa"))
+        assertTrue(e(2, completo.copy(recompensa = "5000.01")).containsKey("recompensa"))
+        assertTrue(e(2, completo.copy(recompensa = "")).containsKey("recompensa"))
+        assertTrue(e(2, completo.copy(recompensa = ".")).containsKey("recompensa"))
         assertTrue(e(2, completo.copy(recompensa = "10")).isEmpty())
         assertTrue(e(2, completo.copy(recompensa = "5000")).isEmpty())
         assertTrue(e(2, completo.copy(recompensa = "150.")).isEmpty())
@@ -97,7 +95,7 @@ class PasosRetoTest {
         // hoy 1 de diciembre; el plazo es el mismo día a las 12:30 (media hora después de «ahora»)
         val hoy = utcMillis(2026, Calendar.DECEMBER, 1)
         val casi = completo.copy(fechaMillis = hoy, hora = 12, minuto = 30)
-        assertEquals("El plazo debe ser al menos una hora después de ahora.", e(2, casi).get("fecha"))
+        assertEquals("El plazo debe ser al menos una hora después de ahora: elige una hora más tarde o un día posterior.", e(2, casi).get("fecha"))
         // justo una hora después: ya vale
         assertTrue(e(2, completo.copy(fechaMillis = hoy, hora = 13, minuto = 0)).isEmpty())
     }
@@ -105,7 +103,7 @@ class PasosRetoTest {
     @Test
     fun elPlazoNoPuedeSerDeMasDeSesentaDias() {
         val lejos = completo.copy(fechaMillis = utcMillis(2027, Calendar.MARCH, 1))
-        assertEquals("El plazo no puede ser a más de 60 días.", e(2, lejos).get("fecha"))
+        assertEquals("El plazo no puede ser a más de 60 días: elige un día más cercano.", e(2, lejos).get("fecha"))
         val sesentaDias = completo.copy(fechaMillis = utcMillis(2027, Calendar.JANUARY, 30), hora = 12, minuto = 0)
         assertTrue(e(2, sesentaDias).isEmpty())   // exactamente 60 días después de ahora
     }
@@ -178,14 +176,20 @@ class PasosRetoTest {
     }
 
     @Test
-    fun elTextoDeLoQueFaltaSeEscribeEnEspanol() {
-        assertEquals("", textoDeLoQueFaltaReto(emptyList()))
-        assertEquals("Para continuar revisa: la categoría.", textoDeLoQueFaltaReto(listOf("categoria")))
-        assertEquals("Para continuar revisa: el día límite y la hora límite.", textoDeLoQueFaltaReto(listOf("fecha", "hora")))
-        assertEquals(
-            "Para continuar revisa: el título, la categoría y la descripción.",
-            textoDeLoQueFaltaReto(listOf("titulo", "categoria", "descripcion"))
-        )
+    fun losMensajesDicenCuantoFalta() {
+        assertEquals("Escribe el título: mínimo 5 caracteres.", e(1, paso1Completo.copy(titulo = "")).get("titulo"))
+        assertEquals("Al título le faltan 3 caracteres (mínimo 5).", e(1, paso1Completo.copy(titulo = "Hi")).get("titulo"))
+        assertEquals("Al título le falta 1 carácter (mínimo 5).", e(1, paso1Completo.copy(titulo = "Hola")).get("titulo"))
+        assertEquals("Escribe la descripción: mínimo 20 caracteres.", e(1, paso1Completo.copy(descripcion = "  ")).get("descripcion"))
+        assertEquals("A la descripción le faltan 8 caracteres (mínimo 20).", e(1, paso1Completo.copy(descripcion = "a".repeat(12))).get("descripcion"))
+        assertEquals("A la descripción le falta 1 carácter (mínimo 20).", e(1, paso1Completo.copy(descripcion = "a".repeat(19))).get("descripcion"))
+    }
+
+    @Test
+    fun elMensajeDeLaRecompensaDiceSiEsBajaOAlta() {
+        assertEquals("Escribe la recompensa: entre \$10 y \$5,000 MXN.", e(2, completo.copy(recompensa = "")).get("recompensa"))
+        assertEquals("La recompensa es muy baja: el mínimo es \$10 MXN.", e(2, completo.copy(recompensa = "5")).get("recompensa"))
+        assertEquals("La recompensa es muy alta: el máximo es \$5,000 MXN.", e(2, completo.copy(recompensa = "6000")).get("recompensa"))
     }
 
     // ---------------------------------------------------------------- borrador

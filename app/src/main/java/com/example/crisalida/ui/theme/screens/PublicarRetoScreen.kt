@@ -60,7 +60,6 @@ import com.example.crisalida.data.nombreDelPasoReto
 import com.example.crisalida.data.pasoAnteriorReto
 import com.example.crisalida.data.pasoSiguienteReto
 import com.example.crisalida.data.primerPasoConErroresReto
-import com.example.crisalida.data.textoDeLoQueFaltaReto
 import com.example.crisalida.data.textoIndicadorPasoReto
 import com.example.crisalida.data.MarketplaceRepositorio
 import com.example.crisalida.data.MiniaturaLocal
@@ -557,10 +556,14 @@ fun PublicarRetoScreen(
                         ) { Text("Siguiente", fontFamily = OutfitFont, fontWeight = FontWeight.SemiBold, fontSize = 20.sp) }
                         if (pendientes.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                textoDeLoQueFaltaReto(pendientes.keys),
-                                fontFamily = JakartaSansFont, fontSize = 13.sp, lineHeight = 18.sp, color = PrGris
-                            )
+                            Text("Para continuar:", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = PrError)
+                            pendientes.values.forEach { mensaje ->
+                                Text(
+                                    "• $mensaje",
+                                    fontFamily = JakartaSansFont, fontSize = 14.sp, lineHeight = 20.sp, color = PrTexto,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
                         }
                     } else {
                         Button(
