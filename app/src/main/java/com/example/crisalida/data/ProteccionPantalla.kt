@@ -8,20 +8,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-// Protege lo que se ve en pantalla:
-//  1) «Apps recientes»: nunca se muestra el contenido de la app (la miniatura sale en blanco).
+// Protege lo que se ve en pantalla (las reglas están en ReglaRecientes.kt, sin Android y con pruebas):
+//  1) «Apps recientes»: la miniatura muestra el contenido de la app, salvo en las pantallas sensibles
+//     (bienestar, bitácora, perfil, configuración y códigos de recuperación), donde sale en blanco.
+//     La usuaria puede pedir blanco SIEMPRE con «Ocultar la app en recientes» (Configuración → Seguridad).
 //  2) Capturas y grabación de pantalla: se bloquean en las pantallas sensibles. La usuaria puede
 //     desactivarlo en Configuración → Seguridad.
 // En modo camuflaje no se aplica nada: la galería falsa debe comportarse como una galería normal.
-// Se usa la bandera FLAG_SECURE de la ventana, que Android respeta tanto para capturas como para recientes.
+// Android 13 o superior: setRecentsScreenshotEnabled controla la miniatura de recientes.
+// Versiones anteriores: se marca la ventana como segura (FLAG_SECURE) al pasar a segundo plano.
 object ProteccionPantalla {
-    // pantallas donde se bloquean las capturas (nombres de ruta de la navegación)
-    private val rutasSensibles = setOf("bienestar", "bienestar_registros", "perfil", "configuracion")
-
-    // pantallas que SIEMPRE bloquean las capturas, aunque la usuaria apague el interruptor de Configuración
-    private val rutasSiempreSeguras = setOf("codigo_recuperacion", "recuperar_pin_codigo", "recuperar_pin_correo")
-
     var bloquearCapturas by mutableStateOf(true)
+        private set
+
+    // «Ocultar la app en recientes»: apagado por defecto
+    var ocultarEnRecientes by mutableStateOf(false)
         private set
 
     private var enPantallaSensible = false
@@ -30,12 +31,15 @@ object ProteccionPantalla {
 
     private const val ARCHIVO = "crisalida_ajustes"
     private const val CLAVE = "bloquear_capturas"
+    private const val CLAVE_RECIENTES = "ocultar_en_recientes"
     private var cargado = false
 
     fun cargar(context: Context) {
         if (cargado) return
         cargado = true
-        bloquearCapturas = context.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE).getBoolean(CLAVE, true)
+        val prefs = context.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
+        bloquearCapturas = prefs.getBoolean(CLAVE, true)
+        ocultarEnRecientes = prefs.getBoolean(CLAVE_RECIENTES, false)
     }
 
     fun cambiar(context: Context, activado: Boolean) {
@@ -43,11 +47,14 @@ object ProteccionPantalla {
         context.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE).edit().putBoolean(CLAVE, activado).apply()
     }
 
-    fun esRutaSensible(ruta: String?): Boolean = ruta in rutasSensibles
+    fun cambiarOcultarEnRecientes(context: Context, activado: Boolean) {
+        ocultarEnRecientes = activado
+        context.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE).edit().putBoolean(CLAVE_RECIENTES, activado).apply()
+    }
 
     fun alCambiarRuta(ruta: String?) {
         enPantallaSensible = esRutaSensible(ruta)
-        enPantallaSiempreSegura = ruta in rutasSiempreSeguras
+        enPantallaSiempreSegura = esRutaSiempreSegura(ruta)
     }
 
     fun alPasarASegundoPlano() { enSegundoPlano = true }
@@ -56,12 +63,23 @@ object ProteccionPantalla {
     // aplica el estado actual a la ventana de la app
     fun aplicar(activity: Activity) {
         val camuflaje = SesionActual.esCamuflaje
-        // en Android 13+ existe un ajuste propio para ocultar la miniatura de recientes
-        if (Build.VERSION.SDK_INT >= 33) activity.setRecentsScreenshotEnabled(camuflaje)
+        // en Android 13+ existe un ajuste propio para la miniatura de recientes: con contenido salvo que toque ocultarla
+        if (Build.VERSION.SDK_INT >= 33) {
+            activity.setRecentsScreenshotEnabled(
+                !debeOcultarEnRecientes(camuflaje, ocultarEnRecientes, enPantallaSensible, enPantallaSiempreSegura)
+            )
+        }
 
-        // en versiones anteriores (y como refuerzo) la miniatura se oculta marcando la ventana como segura
+        // la ventana segura bloquea capturas y, en versiones anteriores a Android 13, oculta la miniatura de recientes
         // en el momento en que la app pasa a segundo plano
-        val proteger = !camuflaje && (enSegundoPlano || enPantallaSiempreSegura || (bloquearCapturas && enPantallaSensible))
+        val proteger = debeMarcarVentanaSegura(
+            esCamuflaje = camuflaje,
+            bloquearCapturas = bloquearCapturas,
+            ocultarSiempre = ocultarEnRecientes,
+            enPantallaSensible = enPantallaSensible,
+            enPantallaSiempreSegura = enPantallaSiempreSegura,
+            enSegundoPlano = enSegundoPlano
+        )
         if (proteger) {
             activity.window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         } else {
