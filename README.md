@@ -17,7 +17,7 @@ App móvil (Android) de acompañamiento y emprendimiento para mujeres en situaci
 3. Abre **Crisálida** e inicia sesión con las credenciales de prueba.
 4. Necesitas **conexión a internet**: la app consulta un servidor en la nube.
 
-> **Importante:** debido a que el servidor está en un plan gratuito de Render, este se "duerme" tras unos minutos sin uso. La primera vez puede tardar **de 30 a 60 segundos** en responder. Si el inicio de sesión falla, es recomendable que se abra en el navegador la url `https://crisalidabackend.onrender.com/docs`, esperar a que cargue y volver a intentarlo en la app.
+> **Importante:** debido a que el servidor está en un plan gratuito de Render, este se "duerme" tras unos minutos sin uso. La primera vez puede tardar **de 30 a 60 segundos** en responder. Si una petición tarda más de 8 segundos, la app muestra arriba «Estamos despertando el servidor, puede tardar hasta 1 minuto» y reintenta sola si Render responde que aún está arrancando; el aviso se quita solo cuando el servidor contesta. Si el inicio de sesión falla, es recomendable que se abra en el navegador la url `https://crisalidabackend.onrender.com/docs`, esperar a que cargue y volver a intentarlo en la app.
 
 ## Credenciales de prueba
 | Modo | Seudónimo | PIN |
