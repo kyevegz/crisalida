@@ -88,6 +88,9 @@ data class AvatarResponse(val avatar: String)
 data class CategoriaDto(val id: Int, val ambito: String, val nombre: String)
 data class CategoriasResponse(val categorias: List<CategoriaDto>)
 
+/** Ajustes que el servidor entrega para publicar: la tarifa por hora con la que se calcula la sugerencia de precio. */
+data class ConfiguracionMarketplaceResponse(@SerializedName("tarifa_hora_base") val tarifaHoraBase: Double?)
+
 data class PublicacionDto(
     val id: String,
     val tipo: String,                                  // "producto" o "servicio"
@@ -301,6 +304,8 @@ object MarketplaceRepositorio {
         llamarApi { RetrofitCliente.api.categorias(ambito) }
 
     suspend fun detalle(id: String): ResultadoApi<PublicacionDto> = llamarApi { RetrofitCliente.api.marketplaceDetalle(id) }
+
+    suspend fun configuracion(): ResultadoApi<ConfiguracionMarketplaceResponse> = llamarApi { RetrofitCliente.api.marketplaceConfiguracion() }
 
     suspend fun catalogo(tipo: String? = null, categoriaId: Int? = null, busqueda: String? = null): ResultadoApi<CatalogoResponse> =
         llamarApi { RetrofitCliente.api.marketplace(tipo, categoriaId, busqueda?.takeIf { it.isNotBlank() }) }
