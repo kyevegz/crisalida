@@ -339,17 +339,6 @@ fun PublicarRetoScreen(
                         onOtro = { empezarOtro() }
                     )
                 } else {
-                    // ---- borrador guardado antes: solo se ofrece si el formulario está vacío
-                    val guardado = borradorGuardado
-                    if (guardado != null && !hayContenidoParaBorradorReto(datos)) {
-                        TarjetaBorradorReto(
-                            paso = guardado.paso,
-                            onContinuar = { continuarBorrador(guardado) },
-                            onDescartar = { BorradorReto.borrar(contexto); borradorGuardado = null }
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
-
                     EncabezadoPaso(paso = paso, enfoque = enfoqueEncabezado)
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -601,7 +590,7 @@ fun PublicarRetoScreen(
                         onClick = {
                             avisoBorrador = when {
                                 !hayContenidoParaBorradorReto(datos) -> "Escribe algo para poder guardar el borrador."
-                                guardarBorrador() -> "Borrador guardado. Podrás continuar desde el paso $paso."
+                                guardarBorrador() -> "Borrador guardado. Lo encuentras en Perfil, «Mis borradores»."
                                 else -> "No pudimos guardar el borrador. Inténtalo de nuevo."
                             }
                         },
@@ -695,37 +684,6 @@ private fun EncabezadoPaso(paso: Int, enfoque: FocusRequester) {
         color = Paleta.tituloFijo,
         trackColor = Paleta.rosaClaro
     )
-}
-
-@Composable
-private fun TarjetaBorradorReto(paso: Int, onContinuar: () -> Unit, onDescartar: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = PrFondoIntro),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text("Tienes un reto a medias", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = PrVino,
-                modifier = Modifier.semantics { heading() })
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "Lo dejaste en el paso $paso de $TOTAL_PASOS_RETO. ¿Quieres continuar desde ahí?",
-                fontFamily = JakartaSansFont, fontSize = 14.sp, lineHeight = 20.sp, color = PrGris
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = onContinuar,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(6.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Paleta.tituloFijo)
-                ) { Text("Continuar", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, color = Paleta.blanco) }
-                TextButton(onClick = onDescartar, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Descartar", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, color = PrVino)
-                }
-            }
-        }
-    }
 }
 
 /** Una fila del resumen: lo que escribió y un botón «Cambiar» que regresa a ese paso. */
