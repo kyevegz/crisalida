@@ -12,7 +12,7 @@ App móvil (Android) de acompañamiento y emprendimiento para mujeres en situaci
 | Hospedaje del servidor | Render |
 
 ## Cómo instalar y usar la app
-1. Descarga el archivo **`crisalidaV1.apk`** desde la [última Release](https://github.com/kyevegz/crisalida/releases/latest) en un celular Android.
+1. Descarga el archivo **`crisalidaV1.2.0.apk`** desde la [última Release](https://github.com/kyevegz/crisalida/releases/latest) en un celular Android.
 2. Ábrelo y acepta **"Instalar apps de origen desconocido"** si el teléfono lo pide.
 3. Abre **Crisálida** e inicia sesión con las credenciales de prueba.
 4. Necesitas **conexión a internet**: la app consulta un servidor en la nube.
@@ -27,18 +27,34 @@ App móvil (Android) de acompañamiento y emprendimiento para mujeres en situaci
 
 También puedes crear una cuenta nueva con **Crear cuenta**: eliges seudónimo, un PIN de 6 dígitos y un PIN de camuflaje, y respondes el radar de talentos (unos minutos).
 
+## Novedades de la versión 1.2.0
+- **Formularios por pasos.** Publicar un reto (3 pasos) y publicar un producto o servicio (4 pasos) ya no son una sola pantalla larga: cada paso avisa con palabras claras lo que falta.
+- **Borradores.** Se pueden guardar varios borradores de retos y de productos (hasta 10 de cada uno); viven cifrados en el teléfono y se abren desde *Perfil → Mis borradores* o desde el apartado de retos.
+- **Sugerencia de precio.** Al publicar, la app calcula un precio sugerido (insumos + horas × tarifa por hora). La tarifa la da el servidor y, sin conexión, se usan $75 por hora. La sugerencia nunca cambia sola lo que escribiste: la vendedora decide con «Usar sugerencia».
+- **Líneas de ayuda** en Inicio y en *Respirar con Lilu*.
+- **Aviso cuando el servidor está despertando** y reintento automático (ver la nota de arriba).
+- **Aplicaciones recientes:** muestran el contenido de la app, salvo en las pantallas sensibles (incluidos el registro y los formularios de datos personales); en Configuración se puede ocultar siempre.
+- **Accesibilidad:** pantallas revisadas para TalkBack, zonas táctiles de 48 dp, texto hasta 200 % y contraste WCAG en modo claro y oscuro (ver [`docs/accesibilidad.md`](docs/accesibilidad.md)).
+- **Voz, vibración y sonidos opcionales:** dictado por voz en descripciones y bienestar, control por voz para moverse por la app, vibración y sonidos propios (se activan en *Configuración → Sonidos y vibración*) y respiración con Lilu con vibración al terminar de inhalar y exhalar.
+- **APK más ligero** (optimización con R8).
+- **Aviso de privacidad versión 2:** incluye el dictado por voz, así que a todas las usuarias se les pide aceptarlo otra vez al entrar.
+- **Servidor:** el equipo puede aprobar o rechazar publicaciones y retos con las rutas `/admin` (rechazar guarda el motivo y se avisa por correo), y ya hay pruebas automáticas del servidor y de la app que corren en cada pull request.
+
 ## Seguridad y privacidad
 - Las usuarias se identifican con un **seudónimo** y un **PIN**; no se pide nombre real, correo ni teléfono.
 - **PIN de camuflaje:** abre una galería de mariposas inofensiva y bloquea el acceso a los datos reales.
 - Las compradoras solo ven la **zona pública** del producto. La dirección real se guarda **cifrada** y solo la ve quien publicó.
 - Los textos públicos rechazan teléfonos, correos y ligas.
 - Las reflexiones y la bitácora se guardan **cifradas (AES-256-GCM) en el servidor**. La llave vive en el servidor.
+- Los **borradores** de retos y productos se guardan **cifrados** (AES-256-GCM, llave del Keystore) solo en el teléfono, sin fotos ni la dirección privada, y se borran al cerrar sesión o con la salida de emergencia.
 - En la vista de **aplicaciones recientes** se ve el contenido de la app, salvo en las pantallas sensibles (bienestar, bitácora, perfil, configuración, registro, formularios de correo y datos, y códigos de recuperación), donde la miniatura sale en blanco. En Configuración → Seguridad, «Ocultar la app en recientes» la deja en blanco en todas las pantallas. El bloqueo de capturas de pantalla en pantallas sensibles es aparte y se puede apagar. En modo camuflaje no se oculta nada.
 
-## Limitaciones hasta la versión de prueba actual
+## Limitaciones de la versión 1.2.0
 - El **proceso formal de compra** (pago en custodia y confirmación de entrega) aún no está disponible: "Comprar" muestra un aviso.
-- **Contratistas y administradores** todavía no tienen su propia app: validar retos y aprobar publicaciones se simula con el panel `/demo` o con comandos SQL.
-- El borrador de una publicación se guarda solo en el teléfono y no incluye fotos ni la dirección privada.
+- **Administradores:** aprobar o rechazar publicaciones y retos ya se puede con las rutas `/admin` del servidor (con la llave del equipo), pero todavía no hay una app ni un panel web para hacerlo. Los contratistas siguen sin app propia: validar retos se simula con el panel `/demo` o con comandos SQL.
+- Si una publicación es **rechazada**, la app solo muestra el estado «Rechazado»; el motivo ya lo entrega el servidor, pero aún no se muestra en la pantalla.
+- Los **borradores** viven solo en el teléfono: no se pasan a otro teléfono y no incluyen fotos ni la dirección privada.
+- Las pruebas con **TalkBack**, texto al 200 % y modo oscuro en un teléfono real siguen pendientes (ver `docs/accesibilidad.md`).
 - El servidor gratuito puede tardar en responder la primera vez (ver nota arriba).
 
 ## Correr el proyecto desde el código
@@ -49,6 +65,9 @@ cp env.example .env        # llena tus datos de Neon y las llaves secretas
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 En Render: *Build* `pip install -r requirements.txt` · *Start* `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+El servidor tiene su propio repositorio: [crisalidaBackend](https://github.com/kyevegz/crisalidaBackend).
+
+**App:** abre la carpeta en Android Studio, en `Apicrisalida.kt` pon `BASE_URL` con la dirección del servidor (terminada en `/`, por ejemplo `https://crisalidabackend.onrender.com/`) y ejecuta **Build → Build APK(s)**.
 
 ## Correr las pruebas
 Las pruebas unitarias (reglas del dictado, PIN, líneas de ayuda, pasos de los formularios, recientes, sugerencia de precio, etc.) están en `app/src/test/`. No necesitan teléfono ni emulador.
@@ -66,7 +85,7 @@ El reporte con el detalle de cada prueba queda en `app/build/reports/tests/testD
 
 **Backend:** las pruebas del servidor están en su propio repositorio (`pip install -r requirements-dev.txt` y luego `pytest`).
 
-## Mediciones de rendimiento |
+## Mediciones de rendimiento (versión 1.1.0)
 | Medición |	Resultado |
 |---|---|
 | Fecha y teléfono |	23/11/2026, motorola moto g(20) |
@@ -80,8 +99,6 @@ Interpretación:
 - Arranque: Android vitals considera excesivo un arranque en frío de 5 segundos o más.
 - Memoria: La primera lectura fue en Inicio y la última después de abrir las pantallas (Inicio, retos, marketplace, bienestar, perfil y configuración). Subió unos 38 MB al navegar, y ahí se estabilizó cerca de 118 MB.
 - Servidor: el servidor estaba despierto así que no tomó en cuenta el arranque en frío de Render.
-
-**App:** abre la carpeta en Android Studio, en `Apicrisalida.kt` pon `[BASE_URL](https://crisalidabackend.onrender.com/)` con la dirección del servidor (terminada en `/`) y ejecuta **Build → Build APK(s)**.
 
 ## Sonidos
 | Archivo | Uso | Duración | Tamaño |
