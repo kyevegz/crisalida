@@ -1,6 +1,37 @@
 package com.example.crisalida.ui.theme.screens
 
 import androidx.compose.ui.focus.focusRequester
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.example.crisalida.data.DatosPublicacion
+import com.example.crisalida.data.PUB_DESCRIPCION_MAX
+import com.example.crisalida.data.PUB_PUNTO_MAX
+import com.example.crisalida.data.PUB_TITULO_MAX
+import com.example.crisalida.data.PUB_ZONA_MAX
+import com.example.crisalida.data.TIPO_PRODUCTO
+import com.example.crisalida.data.TIPO_SERVICIO
+import com.example.crisalida.data.TOTAL_PASOS_PUBLICACION
+import com.example.crisalida.data.erroresDelPasoPublicacion
+import com.example.crisalida.data.hayContenidoParaBorradorPublicacion
+import com.example.crisalida.data.nombreDelPasoPublicacion
+import com.example.crisalida.data.nombreEsquemaCobro
+import com.example.crisalida.data.nombreOpcionEntrega
+import com.example.crisalida.data.numeroDeTexto
+import com.example.crisalida.data.pasoAnteriorPublicacion
+import com.example.crisalida.data.pasoSiguientePublicacion
+import com.example.crisalida.data.pasoValidoPublicacion
+import com.example.crisalida.data.primerPasoConErroresPublicacion
+import com.example.crisalida.data.textoIndicadorPasoPublicacion
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import android.Manifest
@@ -74,6 +105,7 @@ private val MkVerdeSugeridoTexto: Color get() = Paleta.verdeSuaveTexto
 private val MkBotonPublicar: Color get() = Paleta.botonVino
 private val MkFondoCard: Color get() = Paleta.superficie
 
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PublicarProductoScreen(
@@ -83,6 +115,11 @@ fun PublicarProductoScreen(
 ) {
     val editando = publicacionId != null
     val scrollState = rememberScrollState()
+
+    // formulario por pasos (issue 12.4): todo lo escrito vive aquí arriba, así que cambiar de paso no pierde nada
+    var paso by remember { mutableIntStateOf(1) }
+    var tocados by remember { mutableStateOf(setOf<String>()) }   // solo se muestra el error de campos que ya se tocaron
+    val enfoqueEncabezado = remember { FocusRequester() }
 
     var tipoPublicacion by remember { mutableIntStateOf(0) }
 
@@ -132,6 +169,20 @@ fun PublicarProductoScreen(
 
     val contexto = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // lo escrito, tal cual, para las reglas de «paso completo» (PasosPublicacion.kt, sin Android y con pruebas)
+    val datos = DatosPublicacion(
+        tipo = tipoPublicacion, categoria = categoriaSeleccionada, titulo = tituloDescriptivo, descripcion = descripcion,
+        costoInsumos = costoInsumos, horas = horasDedicacion, precio = precioFinal, zona = zonaPublica, puntoEntrega = puntoEntrega
+    )
+    val campoDescripcion = rememberCampoConDictado(
+        texto = descripcion,
+        alCambiar = { descripcion = it.take(PUB_DESCRIPCION_MAX) },
+        maximo = PUB_DESCRIPCION_MAX
+    )
+    val pendientes = erroresDelPasoPublicacion(paso, datos)
+    fun errorDe(campo: String): String? = if (campo in tocados) pendientes[campo] else null
+    fun marcar(campo: String) { tocados = tocados + campo }
 
     // ---- fotos con la cámara: ver FotosCamara (archivo temporal privado) ----
     var mostrarOpcionesFoto by remember { mutableStateOf(false) }
@@ -196,6 +247,7 @@ fun PublicarProductoScreen(
     fun limpiarFormulario() {
         tituloDescriptivo = ""; descripcion = ""; costoInsumos = ""; horasDedicacion = ""; precioFinal = ""
         zonaPublica = ""; categoriaSeleccionada = null; modalidadServicio = 1; tipoCobroServicio = 1; opcionEntrega = 1
+        paso = 1; tocados = emptySet()
     }
 
     fun datosBorrador(): String = JSONObject()
@@ -203,10 +255,10 @@ fun PublicarProductoScreen(
         .put("titulo", tituloDescriptivo).put("descripcion", descripcion)
         .put("insumos", costoInsumos).put("horas", horasDedicacion).put("precio", precioFinal)
         .put("modalidad", modalidadServicio).put("cobro", tipoCobroServicio).put("entrega", opcionEntrega)
-        .put("zona", zonaPublica).toString()
+        .put("zona", zonaPublica).put("paso", paso).toString()
 
     fun guardarBorrador() {
-        if (tituloDescriptivo.isBlank() && descripcion.isBlank() && precioFinal.isBlank()) {
+        if (!hayContenidoParaBorradorPublicacion(datos)) {
             mensajeBorrador = "Escribe al menos el título o la descripción para guardar un borrador."
             return
         }
@@ -221,7 +273,7 @@ fun PublicarProductoScreen(
         }
         borradorId = id
         borradoresGuardados = Borradores.listar(contexto)
-        mensajeBorrador = "Borrador guardado, cifrado, en este teléfono. Puedes tener varios y abrirlos desde «Mis borradores». " +
+        mensajeBorrador = "Borrador guardado, cifrado, en este teléfono. Al abrirlo desde «Mis borradores» vuelves al paso $paso de $TOTAL_PASOS_PUBLICACION. " +
                 "No guarda las fotos ni tu dirección privada: esas hay que volver a agregarlas."
     }
 
@@ -249,6 +301,8 @@ fun PublicarProductoScreen(
             modalidadServicio = j.optInt("modalidad", 1); tipoCobroServicio = j.optInt("cobro", 1); opcionEntrega = j.optInt("entrega", 1)
             zonaPublica = j.optString("zona")
             saltarSugerencia = costoInsumos.isNotBlank() || horasDedicacion.isNotBlank()
+            paso = pasoValidoPublicacion(j.optInt("paso", 1))   // vuelve al paso donde se quedó (los borradores viejos: paso 1)
+            tocados = emptySet()
             borradorId = b.id
             borradorRecuperado = true
         } catch (e: Exception) {
@@ -302,13 +356,29 @@ fun PublicarProductoScreen(
         cargandoEdicion = false
     }
 
+    // al cambiar de paso: arriba, con el foco en el título del paso (TalkBack lo lee: «Paso 2 de 4. Precio»)
+    var primeraVez by remember { mutableStateOf(true) }
+    LaunchedEffect(paso) {
+        if (primeraVez) { primeraVez = false; return@LaunchedEffect }
+        scrollState.scrollTo(0)
+        try { enfoqueEncabezado.requestFocus() } catch (e: Exception) { /* el título aún no se dibuja: no pasa nada */ }
+    }
+
+    // el botón de retroceso del teléfono vuelve al paso anterior sin perder nada
+    BackHandler(enabled = paso > 1 && !publicacionCreada && !publicando) { paso = pasoAnteriorPublicacion(paso) }
+
     fun publicar() {
         if (publicando) return
-        val categoria = categoriaSeleccionada
-        val precio = precioFinal.replace(",", ".").toDoubleOrNull()
-        if (categoria == null) { mensajePublicar = "Elige una categoría para tu publicación."; Haptica.error(); return }
-        if (tituloDescriptivo.trim().length < 3) { mensajePublicar = "Escribe un título para tu publicación."; Haptica.error(); return }
-        if (precio == null || precio <= 0.0) { mensajePublicar = "Escribe un precio mayor a cero."; Haptica.error(); return }
+        // se revisa TODO otra vez y se vuelve al primer paso con problemas
+        val pasoConProblemas = primerPasoConErroresPublicacion(datos)
+        if (pasoConProblemas != null) {
+            tocados = setOf("titulo", "categoria", "descripcion", "precio", "insumos", "horas", "zona", "punto")
+            paso = pasoConProblemas
+            Haptica.error()
+            return
+        }
+        val categoria = categoriaSeleccionada ?: return
+        val precio = precioFinal.replace(",", ".").toDoubleOrNull() ?: return
         val esProducto = tipoPublicacion == 0
         val peticion = PublicacionRequest(
             tipo = if (esProducto) "producto" else "servicio",
@@ -426,461 +496,229 @@ fun PublicarProductoScreen(
                 }
                 Text(text = if (editando) "Editar los detalles de tu publicación" else "Publicar en Mercado Seguro", fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkSubtitulo)
                 if (cargandoEdicion) IndicadorCargando()
-                if (borradorRecuperado) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MkVerdeSugeridoFondo),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("📝 Estás editando un borrador.", fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkVerdeSugeridoTexto, modifier = Modifier.weight(1f))
-                            TextButton(onClick = {
-                                borradorId?.let { Borradores.eliminar(contexto, it) }
-                                borradoresGuardados = Borradores.listar(contexto)
-                                borradorId = null; limpiarFormulario(); borradorRecuperado = false
-                            }) { Text("Descartar", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkVerdeSugeridoTexto) }
-                        }
-                    }
-                }
 
-                if (!editando && borradoresGuardados.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MkVerdeSugeridoFondo),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("📝 Mis borradores (${borradoresGuardados.size})", fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkVerdeSugeridoTexto, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { mostrarBorradores = true }) {
-                                Text("Ver", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkVerdeSugeridoTexto)
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MkFondoAlertaRosa),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier.size(36.dp).clip(CircleShape).background(MkTitulo.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = "🛡️", fontSize = 18.sp)
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "Vendes con tu alias de protección", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkTitulo)
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(text = "Recuerda que si te encuentras en situación de riesgo, tu nombre legal, ubicación y teléfono jamás serán expuestos.", fontFamily = JakartaSansFont, fontSize = 12.sp, lineHeight = 17.sp, color = MkSubtitulo)
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TabTipoPublicacion(
-                        titulo = "Producto físico",
-                        icono = Icons.Outlined.Storefront,
-                        seleccionado = tipoPublicacion == 0,
-                        modifier = Modifier.weight(1f),
-                        onClick = { if (!editando && tipoPublicacion != 0) { tipoPublicacion = 0; categoriaSeleccionada = null } }
-                    )
-                    TabTipoPublicacion(
-                        titulo = "Servicio local",
-                        icono = Icons.Outlined.LocalMall,
-                        seleccionado = tipoPublicacion == 1,
-                        modifier = Modifier.weight(1f),
-                        onClick = { if (!editando && tipoPublicacion != 1) { tipoPublicacion = 1; categoriaSeleccionada = null } }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                //información general y categorías
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MkFondoCard),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "1. Información del ${if (tipoPublicacion == 0) "Producto" else "Servicio"}",
-                            fontFamily = OutfitFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = MkTitulo
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(text = "Título descriptivo", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = tituloDescriptivo,
-                            onValueChange = { tituloDescriptivo = it },
-                            placeholder = { Text(if (tipoPublicacion == 0) "Ej. Mermelada artesanal" else "Ej. Maquillaje a domicilio o Uñas acrílicas", fontFamily = JakartaSansFont, fontSize = 13.sp) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Paleta.tarjeta, unfocusedContainerColor = Paleta.tarjeta, focusedBorderColor = MkTitulo, unfocusedBorderColor = ColorCamposFondo),
-                            textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text(text = "Categoría (Selecciona una)", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        //categorías del servidor
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            categoriasActuales.chunked(2).forEach { fila ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(IntrinsicSize.Min),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    fila.forEach { cat ->
-                                        val isSelected = categoriaSeleccionada == cat
-                                        Surface(
-                                            onClick = { categoriaSeleccionada = cat },
-                                            shape = RoundedCornerShape(16.dp),
-                                            color = if (isSelected) Paleta.tituloFijo else ColorCamposFondo.copy(alpha = 0.5f),
-                                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 36.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
-                                                Text(
-                                                    text = cat,
-                                                    fontFamily = JakartaSansFont,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                                    color = if (isSelected) Paleta.blanco else ColorTextoPrincipal,
-                                                    maxLines = 2,
-                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-                                    }
-                                    if (fila.size == 1) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(text = "Fotografías (hasta 3)", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            fotosExistentes.toList().forEach { ruta ->
-                                Box(modifier = Modifier.size(90.dp).clip(RoundedCornerShape(8.dp)).background(Paleta.fondoNeutro)) {
-                                    FotoRemota(ruta = ruta, modifier = Modifier.fillMaxSize())
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(3.dp)
-                                            .size(22.dp)
-                                            .clip(RoundedCornerShape(11.dp))
-                                            .background(Paleta.velo)
-                                            .clickable {
-                                                scope.launch {
-                                                    when (val r = PublicacionesRepositorio.borrarFoto(publicacionId.orEmpty(), ruta)) {
-                                                        is ResultadoApi.Exito -> fotosExistentes.remove(ruta)
-                                                        is ResultadoApi.Error -> mensajePublicar = r.mensaje
-                                                    }
-                                                }
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(text = "✕", fontSize = 12.sp, color = Paleta.blanco)
-                                    }
-                                }
-                            }
-                            imagenesSeleccionadas.toList().forEach { uri ->
-                                Box(modifier = Modifier.size(90.dp).clip(RoundedCornerShape(8.dp)).background(Paleta.fondoNeutro)) {
-                                    MiniaturaLocal(uri = uri, modifier = Modifier.fillMaxSize())
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(3.dp)
-                                            .size(22.dp)
-                                            .clip(RoundedCornerShape(11.dp))
-                                            .background(Paleta.velo)
-                                            .clickable { imagenesSeleccionadas.remove(uri); FotosCamara.borrar(contexto, uri) },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(text = "✕", fontSize = 12.sp, color = Paleta.blanco)
-                                    }
-                                }
-                            }
-                            if (imagenesSeleccionadas.size + fotosExistentes.size < 3) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(90.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .border(1.dp, MkTitulo.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                        .background(Paleta.tarjeta)
-                                        .clickable(onClickLabel = "Agregar foto") {
-                                            // con cámara: elegir entre galería y cámara; sin cámara: directo a la galería
-                                            if (FotosCamara.hayCamara(contexto)) mostrarOpcionesFoto = true
-                                            else launcherGaleria.launch("image/*")
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = MkTitulo, modifier = Modifier.size(24.dp))
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(text = "Agregar foto", fontFamily = JakartaSansFont, fontSize = 12.sp, color = MkTitulo, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(text = "Descripción", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val campoDescripcion = rememberCampoConDictado(texto = descripcion, alCambiar = { descripcion = it })
-                        OutlinedTextField(
-                            value = campoDescripcion.valor,
-                            onValueChange = campoDescripcion::alEscribir,
-                            placeholder = { Text("Detalla los materiales, duración o lo que incluye tu servicio...", fontFamily = JakartaSansFont, fontSize = 13.sp) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp).focusRequester(campoDescripcion.enfoque),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Paleta.tarjeta, unfocusedContainerColor = Paleta.tarjeta, focusedBorderColor = MkTitulo, unfocusedBorderColor = ColorCamposFondo),
-                            textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        BotonDictado(alDictar = { campoDescripcion.dictar(it) })
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MkFondoCard),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "2. Costos y Tarifas",
-                            fontFamily = OutfitFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = MkTitulo
-                        )
+                // los avisos de borradores y del alias solo en el primer paso: en los demás estorban
+                if (paso == 1) {
+                    if (borradorRecuperado) {
                         Spacer(modifier = Modifier.height(10.dp))
-
-                        //si es servicio local, se permite elegir cómo cobra
-                        if (tipoPublicacion == 1) {
-                            Text(text = "Esquema de cobro del servicio", fontFamily = JakartaSansFont, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MkTitulo)
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(IntrinsicSize.Min),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                BotonEsquemaCobro("Por hora", tipoCobroServicio == 1, Modifier.weight(1f)) { tipoCobroServicio = 1 }
-                                BotonEsquemaCobro("Servicio fijo", tipoCobroServicio == 2, Modifier.weight(1f)) { tipoCobroServicio = 2 }
-                                BotonEsquemaCobro("Por diseño", tipoCobroServicio == 3, Modifier.weight(1f)) { tipoCobroServicio = 3 }
-                            }
-                            Spacer(modifier = Modifier.height(14.dp))
-                        }
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = if (tipoPublicacion == 0) "Costo insumos" else "Materiales / Insumos", fontFamily = JakartaSansFont, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MkTitulo)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                OutlinedTextField(
-                                    value = costoInsumos,
-                                    onValueChange = { costoInsumos = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    placeholder = { Text("\$ 0.00", fontFamily = JakartaSansFont, fontSize = 13.sp) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Paleta.tarjeta, unfocusedContainerColor = Paleta.tarjeta),
-                                    textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp)
-                                )
-                            }
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = "Dedicación (Horas)", fontFamily = JakartaSansFont, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MkTitulo)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                OutlinedTextField(
-                                    value = horasDedicacion,
-                                    onValueChange = { horasDedicacion = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    placeholder = { Text("Ej. 1.5", fontFamily = JakartaSansFont, fontSize = 13.sp) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Paleta.tarjeta, unfocusedContainerColor = Paleta.tarjeta),
-                                    textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp)
-                                )
+                        Card(
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MkVerdeSugeridoFondo),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("📝 Estás editando un borrador.", fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkVerdeSugeridoTexto, modifier = Modifier.weight(1f))
+                                TextButton(
+                                    onClick = {
+                                        borradorId?.let { Borradores.eliminar(contexto, it) }
+                                        borradoresGuardados = Borradores.listar(contexto)
+                                        borradorId = null; limpiarFormulario(); borradorRecuperado = false
+                                    },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) { Text("Descartar", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkVerdeSugeridoTexto) }
                             }
                         }
+                    }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                    if (!editando && borradoresGuardados.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Card(
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MkVerdeSugeridoFondo),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("📝 Mis borradores (${borradoresGuardados.size})", fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkVerdeSugeridoTexto, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { mostrarBorradores = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                    Text("Ver", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkVerdeSugeridoTexto)
+                                }
+                            }
+                        }
+                    }
 
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MkFondoAlertaRosa),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MkVerdeSugeridoFondo).padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = "Rango Justo Sugerido", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkVerdeSugeridoTexto)
-                                Text(text = "Cubre insumos + \$75/hr base digna", fontFamily = JakartaSansFont, fontSize = 12.sp, color = MkVerdeSugeridoTexto)
+                            Box(
+                                modifier = Modifier.size(36.dp).clip(CircleShape).background(MkTitulo.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(text = "🛡️", fontSize = 18.sp)
                             }
-                            Text(text = "Estimado automático", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, color = MkVerdeSugeridoTexto, modifier = Modifier.padding(start = 8.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = "Vendes con tu alias de protección", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkTitulo)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(text = "Recuerda que si te encuentras en situación de riesgo, tu nombre legal, ubicación y teléfono jamás serán expuestos.", fontFamily = JakartaSansFont, fontSize = 12.sp, lineHeight = 17.sp, color = MkSubtitulo)
+                            }
                         }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text(text = "Precio final (Calculado o editable)", fontFamily = JakartaSansFont, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MkTitulo)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = precioFinal,
-                            onValueChange = { precioFinal = it },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            placeholder = { Text("\$ 0.00 MXN", fontFamily = JakartaSansFont, fontSize = 14.sp) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Paleta.tarjeta, unfocusedContainerColor = Paleta.tarjeta),
-                            textStyle = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MkTitulo)
-                        )
                     }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                EncabezadoPasoPublicacion(paso = paso, tipo = tipoPublicacion, enfoque = enfoqueEncabezado)
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                when (paso) {
+                    1 -> PasoQueOfreces(
+                        tipo = tipoPublicacion,
+                        editando = editando,
+                        alElegirTipo = { nuevo ->
+                            if (!editando && tipoPublicacion != nuevo) { tipoPublicacion = nuevo; categoriaSeleccionada = null }
+                        },
+                        titulo = tituloDescriptivo,
+                        alCambiarTitulo = { tituloDescriptivo = it.take(PUB_TITULO_MAX) },
+                        avisoCategorias = {
+                            when (val e = categoriasCarga.estado) {
+                                is Carga.Cargando -> IndicadorCargando()
+                                is Carga.Falla -> ErrorDeCarga(e, categoriasCarga.recargar, "Necesitas internet para elegir la categoría.")
+                                is Carga.Lista -> Unit
+                            }
+                        },
+                        categorias = categoriasActuales,
+                        categoriaSeleccionada = categoriaSeleccionada,
+                        alElegirCategoria = { categoriaSeleccionada = it; marcar("categoria") },
+                        fotosExistentes = fotosExistentes.toList(),
+                        imagenesNuevas = imagenesSeleccionadas.toList(),
+                        alQuitarFotoExistente = { ruta ->
+                            scope.launch {
+                                when (val r = PublicacionesRepositorio.borrarFoto(publicacionId.orEmpty(), ruta)) {
+                                    is ResultadoApi.Exito -> fotosExistentes.remove(ruta)
+                                    is ResultadoApi.Error -> mensajePublicar = r.mensaje
+                                }
+                            }
+                        },
+                        alQuitarFotoNueva = { uri -> imagenesSeleccionadas.remove(uri); FotosCamara.borrar(contexto, uri) },
+                        alAgregarFoto = {
+                            // con cámara: elegir entre galería y cámara; sin cámara: directo a la galería
+                            if (FotosCamara.hayCamara(contexto)) mostrarOpcionesFoto = true
+                            else launcherGaleria.launch("image/*")
+                        },
+                        campoDescripcion = campoDescripcion,
+                        errorDe = ::errorDe,
+                        marcar = ::marcar
+                    )
+
+                    2 -> PasoPrecio(
+                        tipo = tipoPublicacion,
+                        tipoCobro = tipoCobroServicio,
+                        alElegirCobro = { tipoCobroServicio = it },
+                        costoInsumos = costoInsumos,
+                        alCambiarInsumos = { costoInsumos = it },
+                        horas = horasDedicacion,
+                        alCambiarHoras = { horasDedicacion = it },
+                        precioFinal = precioFinal,
+                        alCambiarPrecio = { precioFinal = it },
+                        errorDe = ::errorDe,
+                        marcar = ::marcar
+                    )
+
+                    3 -> PasoEntrega(
+                        tipo = tipoPublicacion,
+                        opcionEntrega = opcionEntrega,
+                        alElegirEntrega = { opcionEntrega = it },
+                        modalidadServicio = modalidadServicio,
+                        alElegirModalidad = { modalidadServicio = it },
+                        zona = zonaPublica,
+                        alCambiarZona = { if (it.length <= PUB_ZONA_MAX) zonaPublica = it },
+                        puntoEntrega = puntoEntrega,
+                        alCambiarPunto = { if (it.length <= PUB_PUNTO_MAX) puntoEntrega = it },
+                        errorDe = ::errorDe,
+                        marcar = ::marcar
+                    )
+
+                    else -> PasoRevisar(
+                        tipo = tipoPublicacion,
+                        categoria = categoriaSeleccionada.orEmpty(),
+                        titulo = tituloDescriptivo.trim(),
+                        descripcion = descripcion.trim(),
+                        fotosExistentes = fotosExistentes.toList(),
+                        imagenesNuevas = imagenesSeleccionadas.toList(),
+                        tipoCobro = tipoCobroServicio,
+                        costoInsumos = costoInsumos,
+                        horas = horasDedicacion,
+                        precio = precioFinal,
+                        opcionEntrega = opcionEntrega,
+                        modalidadServicio = modalidadServicio,
+                        zona = zonaPublica.trim(),
+                        hayDireccionPrivada = puntoEntrega.isNotBlank(),
+                        alCambiarPaso = { paso = it }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MkFondoCard),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = if (tipoPublicacion == 0) "3. Entrega Neutral & Segura" else "3. Modalidad de Atención Segura",
-                            fontFamily = OutfitFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = MkTitulo
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (tipoPublicacion == 0)
-                                "Protege tu hogar. Selecciona cómo harás llegar el producto a tu compradora sin exponerte:"
-                            else
-                                "Define el entorno seguro donde se llevará a cabo el servicio:",
-                            fontFamily = JakartaSansFont,
-                            fontSize = 13.sp,
-                            color = MkSubtitulo
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        if (tipoPublicacion == 0) {
-                            //oppciones para producto físico
-                            OpcionEntregaItem("Recoger en domicilio", "Las compradoras pasarán al domicilio registrado.", "A domicilio", opcionEntrega == 1) { opcionEntrega = 1 }
-                            Spacer(modifier = Modifier.height(10.dp))
-                            OpcionEntregaItem("Guía Ciega Prepago (Paquetería)", "Etiqueta generada automáticamente con remitente anónimo a nombre de Crisálida.", "Recomendado", opcionEntrega == 2) { opcionEntrega = 2 }
-                            Spacer(modifier = Modifier.height(10.dp))
-                            OpcionEntregaItem("Bajo encargo previo (Tiempo artesanal)", "El cliente paga en custodia; dispones de hasta 48 hrs para preparar sin prisas.", "24h - 48h", opcionEntrega == 3) { opcionEntrega = 3 }
-                        } else {
-                            //opciones adaptadas para servicio local
-                            OpcionEntregaItem("Atención en casa de la vendedora", "La clienta acude a tu espacio de trabajo seguro.", "Espacio propio", modalidadServicio == 1) { modalidadServicio = 1 }
-                            Spacer(modifier = Modifier.height(10.dp))
-                            OpcionEntregaItem("Servicio a domicilio de la compradora", "Tú acudes al domicilio de la clienta (ej. maquillaje o peinado para eventos).", "A domicilio", modalidadServicio == 2) { modalidadServicio = 2 }
+                // ---- botones de navegación
+                if (paso < TOTAL_PASOS_PUBLICACION) {
+                    Button(
+                        onClick = { paso = pasoSiguientePublicacion(paso) },
+                        enabled = pendientes.isEmpty(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MkBotonPublicar)
+                    ) { Text("Siguiente", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Paleta.blanco) }
+                    if (pendientes.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Para continuar:", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Paleta.error)
+                        pendientes.values.forEach { mensaje ->
+                            Text(
+                                "• $mensaje",
+                                fontFamily = JakartaSansFont, fontSize = 14.sp, lineHeight = 20.sp, color = ColorTextoPrincipal,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
                         }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = "Zona pública (la verán las compradoras)", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = zonaPublica,
-                            onValueChange = { if (it.length <= 80) zonaPublica = it },
-                            placeholder = { Text("Ej. Centro de Irapuato (solo colonia o zona)", fontFamily = JakartaSansFont, fontSize = 13.sp) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Paleta.tarjeta, unfocusedContainerColor = Paleta.tarjeta, focusedBorderColor = MkTitulo, unfocusedBorderColor = ColorCamposFondo),
-                            textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(text = "Punto de entrega o dirección (solo tú la ves)", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = puntoEntrega,
-                            onValueChange = { if (it.length <= 200) puntoEntrega = it },
-                            placeholder = { Text("Opcional. Se guarda cifrada y nunca se muestra al público", fontFamily = JakartaSansFont, fontSize = 13.sp) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Paleta.tarjeta, unfocusedContainerColor = Paleta.tarjeta, focusedBorderColor = MkTitulo, unfocusedBorderColor = ColorCamposFondo),
-                            textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
-                        )
                     }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Button(
-                    onClick = { publicar() },
-                    enabled = !publicando,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MkBotonPublicar)
-                ) {
-                    Text(text = if (publicando) (if (editando) "Guardando…" else "Publicando…") else if (editando) "Guardar cambios" else if (tipoPublicacion == 0) "Publicar Producto" else "Publicar Servicio", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Paleta.blanco)
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (!editando) OutlinedButton(
-                        onClick = { guardarBorrador() },
-                        modifier = Modifier.weight(1f).heightIn(min = 42.dp),
-                        shape = RoundedCornerShape(10.dp)
+                } else {
+                    Button(
+                        onClick = { publicar() },
+                        enabled = !publicando,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MkBotonPublicar)
                     ) {
-                        Icon(imageVector = Icons.Outlined.BookmarkBorder, contentDescription = null, tint = MkTitulo, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "Guardar Borrador", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
+                        Text(text = if (publicando) (if (editando) "Guardando…" else "Publicando…") else if (editando) "Guardar cambios" else if (tipoPublicacion == 0) "Publicar Producto" else "Publicar Servicio", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Paleta.blanco)
                     }
-
+                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedButton(
                         onClick = { mostrarDialogoVistaPrevia = true },
-                        modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Icon(imageVector = Icons.Outlined.Visibility, contentDescription = null, tint = MkTitulo, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "Vista Previa", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
+                        Icon(imageVector = Icons.Outlined.Visibility, contentDescription = null, tint = MkTitulo, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = "Vista Previa", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkTitulo)
+                    }
+                }
+                if (paso > 1) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { paso = pasoAnteriorPublicacion(paso) },
+                        enabled = !publicando,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MkTitulo)
+                    ) { Text("Atrás", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MkTitulo) }
+                }
+                if (!editando) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextButton(
+                        onClick = { guardarBorrador() },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) {
+                        Icon(imageVector = Icons.Outlined.BookmarkBorder, contentDescription = null, tint = MkTitulo, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = "Guardar borrador", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkTitulo)
                     }
                 }
 
@@ -1062,6 +900,527 @@ fun PublicarProductoScreen(
     }
 }
 
+// ---------------------------------------------------------------- Pasos del formulario (issue 12.4)
+
+/** «Paso 2 de 4» + nombre del paso + barra. TalkBack lo lee de una vez y el foco cae aquí al cambiar de paso. */
+@Composable
+private fun EncabezadoPasoPublicacion(paso: Int, tipo: Int, enfoque: FocusRequester) {
+    val indicador = textoIndicadorPasoPublicacion(paso)
+    val nombre = nombreDelPasoPublicacion(paso, tipo)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(enfoque)
+            .focusable()
+            .clearAndSetSemantics {
+                contentDescription = "$indicador. $nombre"
+                heading()
+                liveRegion = LiveRegionMode.Polite
+            }
+    ) {
+        Text(indicador, fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkSubtitulo)
+        Text(nombre, fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = MkTitulo)
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    LinearProgressIndicator(
+        progress = { paso / TOTAL_PASOS_PUBLICACION.toFloat() },
+        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).clearAndSetSemantics { },
+        color = Paleta.tituloFijo,
+        trackColor = Paleta.rosaClaro
+    )
+}
+
+@Composable
+private fun coloresCampoPub() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = Paleta.tarjeta, unfocusedContainerColor = Paleta.tarjeta,
+    focusedBorderColor = MkTitulo, unfocusedBorderColor = ColorCamposFondo,
+    errorContainerColor = Paleta.tarjeta, errorBorderColor = Paleta.error
+)
+
+/** Avisa cuando la usuaria sale del campo (para mostrar el error hasta entonces, no mientras escribe). */
+@Composable
+private fun Modifier.alSalirDelCampo(alSalir: () -> Unit): Modifier {
+    var tuvoFoco by remember { mutableStateOf(false) }
+    return this.onFocusChanged {
+        if (it.hasFocus) tuvoFoco = true
+        else if (tuvoFoco) { tuvoFoco = false; alSalir() }
+    }
+}
+
+/** Texto de ayuda de un campo: el error en rojo a la izquierda y, si hay, el contador a la derecha. */
+@Composable
+private fun AyudaCampo(error: String?, contador: String? = null, ayuda: String? = null) {
+    if (error == null && contador == null && ayuda == null) return
+    Row(modifier = Modifier.fillMaxWidth()) {
+        if (error != null) Text(error, color = Paleta.error, modifier = Modifier.weight(1f))
+        else Text(ayuda.orEmpty(), color = MkSubtitulo, modifier = Modifier.weight(1f))
+        if (contador != null) Text(contador, color = MkSubtitulo)
+    }
+}
+
+@Composable
+private fun EtiquetaCampo(texto: String) {
+    Text(text = texto, fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
+    Spacer(modifier = Modifier.height(4.dp))
+}
+
+// ---- Paso 1: qué ofreces (tipo, fotos, título, categoría, descripción)
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PasoQueOfreces(
+    tipo: Int,
+    editando: Boolean,
+    alElegirTipo: (Int) -> Unit,
+    titulo: String,
+    alCambiarTitulo: (String) -> Unit,
+    avisoCategorias: @Composable () -> Unit,
+    categorias: List<String>,
+    categoriaSeleccionada: String?,
+    alElegirCategoria: (String) -> Unit,
+    fotosExistentes: List<String>,
+    imagenesNuevas: List<Uri>,
+    alQuitarFotoExistente: (String) -> Unit,
+    alQuitarFotoNueva: (Uri) -> Unit,
+    alAgregarFoto: () -> Unit,
+    campoDescripcion: CampoConDictado,
+    errorDe: (String) -> String?,
+    marcar: (String) -> Unit
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TabTipoPublicacion(
+            titulo = "Producto físico",
+            icono = Icons.Outlined.Storefront,
+            seleccionado = tipo == TIPO_PRODUCTO,
+            modifier = Modifier.weight(1f),
+            onClick = { if (!editando) alElegirTipo(TIPO_PRODUCTO) }
+        )
+        TabTipoPublicacion(
+            titulo = "Servicio local",
+            icono = Icons.Outlined.LocalMall,
+            seleccionado = tipo == TIPO_SERVICIO,
+            modifier = Modifier.weight(1f),
+            onClick = { if (!editando) alElegirTipo(TIPO_SERVICIO) }
+        )
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MkFondoCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            EtiquetaCampo("Título descriptivo")
+            OutlinedTextField(
+                value = titulo,
+                onValueChange = alCambiarTitulo,
+                placeholder = { Text(if (tipo == TIPO_PRODUCTO) "Ej. Mermelada artesanal" else "Ej. Maquillaje a domicilio o Uñas acrílicas", fontFamily = JakartaSansFont, fontSize = 13.sp) },
+                isError = errorDe("titulo") != null,
+                supportingText = { AyudaCampo(errorDe("titulo"), contador = "${titulo.length}/$PUB_TITULO_MAX") },
+                modifier = Modifier.fillMaxWidth().alSalirDelCampo { marcar("titulo") },
+                shape = RoundedCornerShape(8.dp),
+                singleLine = true,
+                colors = coloresCampoPub(),
+                textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            EtiquetaCampo("Categoría (Selecciona una)")
+            avisoCategorias()
+            // categorías del servidor
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                categorias.chunked(2).forEach { fila ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        fila.forEach { cat ->
+                            val isSelected = categoriaSeleccionada == cat
+                            Surface(
+                                onClick = { alElegirCategoria(cat) },
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (isSelected) Paleta.tituloFijo else ColorCamposFondo.copy(alpha = 0.5f),
+                                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).semantics { selected = isSelected }
+                            ) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                                    Text(
+                                        text = cat,
+                                        fontFamily = JakartaSansFont,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isSelected) Paleta.blanco else ColorTextoPrincipal,
+                                        maxLines = 2,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                        if (fila.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            errorDe("categoria")?.let { Text(it, fontFamily = JakartaSansFont, fontSize = 12.sp, color = Paleta.error, modifier = Modifier.padding(top = 4.dp)) }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            EtiquetaCampo("Fotografías (hasta 3, opcional)")
+            Spacer(modifier = Modifier.height(4.dp))
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                fotosExistentes.forEach { ruta ->
+                    Box(modifier = Modifier.size(96.dp).clip(RoundedCornerShape(8.dp)).background(Paleta.fondoNeutro)) {
+                        FotoRemota(ruta = ruta, modifier = Modifier.fillMaxSize())
+                        BotonQuitarFoto { alQuitarFotoExistente(ruta) }
+                    }
+                }
+                imagenesNuevas.forEach { uri ->
+                    Box(modifier = Modifier.size(96.dp).clip(RoundedCornerShape(8.dp)).background(Paleta.fondoNeutro)) {
+                        MiniaturaLocal(uri = uri, modifier = Modifier.fillMaxSize())
+                        BotonQuitarFoto { alQuitarFotoNueva(uri) }
+                    }
+                }
+                if (imagenesNuevas.size + fotosExistentes.size < 3) {
+                    Box(
+                        modifier = Modifier
+                            .size(96.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, MkTitulo.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                            .background(Paleta.tarjeta)
+                            .clickable(onClickLabel = "Agregar foto", role = Role.Button, onClick = alAgregarFoto),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = MkTitulo, modifier = Modifier.size(24.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(text = "Agregar foto", fontFamily = JakartaSansFont, fontSize = 12.sp, color = MkTitulo, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            EtiquetaCampo("Descripción (opcional)")
+            OutlinedTextField(
+                value = campoDescripcion.valor,
+                onValueChange = campoDescripcion::alEscribir,
+                placeholder = { Text("Detalla los materiales, duración o lo que incluye tu servicio...", fontFamily = JakartaSansFont, fontSize = 13.sp) },
+                isError = errorDe("descripcion") != null,
+                supportingText = { AyudaCampo(errorDe("descripcion"), contador = "${campoDescripcion.valor.text.length}/$PUB_DESCRIPCION_MAX") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp).focusRequester(campoDescripcion.enfoque)
+                    .alSalirDelCampo { marcar("descripcion") },
+                shape = RoundedCornerShape(8.dp),
+                colors = coloresCampoPub(),
+                textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            BotonDictado(alDictar = { campoDescripcion.dictar(it) })
+        }
+    }
+}
+
+/** La «✕» de una foto: se ve chica pero el área para tocar mide 48 dp. */
+@Composable
+private fun BoxScope.BotonQuitarFoto(alQuitar: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .size(48.dp)
+            .clickable(onClickLabel = "Quitar la foto", role = Role.Button, onClick = alQuitar),
+        contentAlignment = Alignment.TopEnd
+    ) {
+        Box(
+            modifier = Modifier.padding(3.dp).size(24.dp).clip(CircleShape).background(Paleta.velo),
+            contentAlignment = Alignment.Center
+        ) { Text(text = "✕", fontSize = 12.sp, color = Paleta.blanco) }
+    }
+}
+
+// ---- Paso 2: precio (esquema de cobro, insumos, horas, sugerencia y precio final)
+@Composable
+private fun PasoPrecio(
+    tipo: Int,
+    tipoCobro: Int,
+    alElegirCobro: (Int) -> Unit,
+    costoInsumos: String,
+    alCambiarInsumos: (String) -> Unit,
+    horas: String,
+    alCambiarHoras: (String) -> Unit,
+    precioFinal: String,
+    alCambiarPrecio: (String) -> Unit,
+    errorDe: (String) -> String?,
+    marcar: (String) -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MkFondoCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            // si es servicio local, se permite elegir cómo cobra
+            if (tipo == TIPO_SERVICIO) {
+                EtiquetaCampo("Esquema de cobro del servicio")
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    BotonEsquemaCobro("Por hora", tipoCobro == 1, Modifier.weight(1f)) { alElegirCobro(1) }
+                    BotonEsquemaCobro("Servicio fijo", tipoCobro == 2, Modifier.weight(1f)) { alElegirCobro(2) }
+                    BotonEsquemaCobro("Por diseño", tipoCobro == 3, Modifier.weight(1f)) { alElegirCobro(3) }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    EtiquetaCampo(if (tipo == TIPO_PRODUCTO) "Costo insumos" else "Materiales / Insumos")
+                    OutlinedTextField(
+                        value = costoInsumos,
+                        onValueChange = alCambiarInsumos,
+                        modifier = Modifier.fillMaxWidth().alSalirDelCampo { marcar("insumos") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        placeholder = { Text("\$ 0.00", fontFamily = JakartaSansFont, fontSize = 13.sp) },
+                        isError = errorDe("insumos") != null,
+                        supportingText = { errorDe("insumos")?.let { Text(it, color = Paleta.error) } },
+                        singleLine = true,
+                        shape = RoundedCornerShape(8.dp),
+                        colors = coloresCampoPub(),
+                        textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp)
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    EtiquetaCampo("Dedicación (Horas)")
+                    OutlinedTextField(
+                        value = horas,
+                        onValueChange = alCambiarHoras,
+                        modifier = Modifier.fillMaxWidth().alSalirDelCampo { marcar("horas") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        placeholder = { Text("Ej. 1.5", fontFamily = JakartaSansFont, fontSize = 13.sp) },
+                        isError = errorDe("horas") != null,
+                        supportingText = { errorDe("horas")?.let { Text(it, color = Paleta.error) } },
+                        singleLine = true,
+                        shape = RoundedCornerShape(8.dp),
+                        colors = coloresCampoPub(),
+                        textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // la sugerencia de precio queda como estaba (issue 12.4 no la modifica)
+            Row(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MkVerdeSugeridoFondo).padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Rango Justo Sugerido", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkVerdeSugeridoTexto)
+                    Text(text = "Cubre insumos + \$75/hr base digna", fontFamily = JakartaSansFont, fontSize = 12.sp, color = MkVerdeSugeridoTexto)
+                }
+                Text(text = "Estimado automático", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, color = MkVerdeSugeridoTexto, modifier = Modifier.padding(start = 8.dp))
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            EtiquetaCampo("Precio final (Calculado o editable)")
+            OutlinedTextField(
+                value = precioFinal,
+                onValueChange = alCambiarPrecio,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                placeholder = { Text("\$ 0.00 MXN", fontFamily = JakartaSansFont, fontSize = 14.sp) },
+                isError = errorDe("precio") != null,
+                supportingText = { AyudaCampo(errorDe("precio"), ayuda = "Es lo que pagará la compradora, en pesos mexicanos.") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().alSalirDelCampo { marcar("precio") },
+                shape = RoundedCornerShape(8.dp),
+                colors = coloresCampoPub(),
+                textStyle = TextStyle(fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MkTitulo)
+            )
+        }
+    }
+}
+
+// ---- Paso 3: entrega (producto) o modalidad (servicio) y zona
+@Composable
+private fun PasoEntrega(
+    tipo: Int,
+    opcionEntrega: Int,
+    alElegirEntrega: (Int) -> Unit,
+    modalidadServicio: Int,
+    alElegirModalidad: (Int) -> Unit,
+    zona: String,
+    alCambiarZona: (String) -> Unit,
+    puntoEntrega: String,
+    alCambiarPunto: (String) -> Unit,
+    errorDe: (String) -> String?,
+    marcar: (String) -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MkFondoCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = if (tipo == TIPO_PRODUCTO)
+                    "Protege tu hogar. Selecciona cómo harás llegar el producto a tu compradora sin exponerte:"
+                else
+                    "Define el entorno seguro donde se llevará a cabo el servicio:",
+                fontFamily = JakartaSansFont,
+                fontSize = 13.sp,
+                color = MkSubtitulo
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+
+            if (tipo == TIPO_PRODUCTO) {
+                // opciones para producto físico
+                OpcionEntregaItem("Recoger en domicilio", "Las compradoras pasarán al domicilio registrado.", "A domicilio", opcionEntrega == 1) { alElegirEntrega(1) }
+                Spacer(modifier = Modifier.height(10.dp))
+                OpcionEntregaItem("Guía Ciega Prepago (Paquetería)", "Etiqueta generada automáticamente con remitente anónimo a nombre de Crisálida.", "Recomendado", opcionEntrega == 2) { alElegirEntrega(2) }
+                Spacer(modifier = Modifier.height(10.dp))
+                OpcionEntregaItem("Bajo encargo previo (Tiempo artesanal)", "El cliente paga en custodia; dispones de hasta 48 hrs para preparar sin prisas.", "24h - 48h", opcionEntrega == 3) { alElegirEntrega(3) }
+            } else {
+                // opciones adaptadas para servicio local
+                OpcionEntregaItem("Atención en casa de la vendedora", "La clienta acude a tu espacio de trabajo seguro.", "Espacio propio", modalidadServicio == 1) { alElegirModalidad(1) }
+                Spacer(modifier = Modifier.height(10.dp))
+                OpcionEntregaItem("Servicio a domicilio de la compradora", "Tú acudes al domicilio de la clienta (ej. maquillaje o peinado para eventos).", "A domicilio", modalidadServicio == 2) { alElegirModalidad(2) }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            EtiquetaCampo("Zona pública (la verán las compradoras)")
+            OutlinedTextField(
+                value = zona,
+                onValueChange = alCambiarZona,
+                placeholder = { Text("Ej. Centro de Irapuato (solo colonia o zona)", fontFamily = JakartaSansFont, fontSize = 13.sp) },
+                isError = errorDe("zona") != null,
+                supportingText = { AyudaCampo(errorDe("zona"), contador = "${zona.length}/$PUB_ZONA_MAX") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().alSalirDelCampo { marcar("zona") },
+                shape = RoundedCornerShape(8.dp),
+                colors = coloresCampoPub(),
+                textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            EtiquetaCampo("Punto de entrega o dirección (solo tú la ves)")
+            OutlinedTextField(
+                value = puntoEntrega,
+                onValueChange = alCambiarPunto,
+                placeholder = { Text("Opcional. Se guarda cifrada y nunca se muestra al público", fontFamily = JakartaSansFont, fontSize = 13.sp) },
+                isError = errorDe("punto") != null,
+                supportingText = { AyudaCampo(errorDe("punto"), contador = "${puntoEntrega.length}/$PUB_PUNTO_MAX") },
+                modifier = Modifier.fillMaxWidth().alSalirDelCampo { marcar("punto") },
+                shape = RoundedCornerShape(8.dp),
+                colors = coloresCampoPub(),
+                textStyle = TextStyle(fontFamily = JakartaSansFont, fontSize = 14.sp, color = ColorTextoPrincipal)
+            )
+        }
+    }
+}
+
+// ---- Paso 4: resumen completo antes de publicar
+@Composable
+private fun PasoRevisar(
+    tipo: Int,
+    categoria: String,
+    titulo: String,
+    descripcion: String,
+    fotosExistentes: List<String>,
+    imagenesNuevas: List<Uri>,
+    tipoCobro: Int,
+    costoInsumos: String,
+    horas: String,
+    precio: String,
+    opcionEntrega: Int,
+    modalidadServicio: Int,
+    zona: String,
+    hayDireccionPrivada: Boolean,
+    alCambiarPaso: (Int) -> Unit
+) {
+    fun dinero(texto: String): String = numeroDeTexto(texto)?.let { formatoPrecio(it) + " MXN" } ?: "—"
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MkFondoCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                "Revisa que todo esté bien. Si algo no te convence, toca «Cambiar».",
+                fontFamily = JakartaSansFont, fontSize = 14.sp, lineHeight = 20.sp, color = MkSubtitulo
+            )
+            FilaResumenPub("Tipo", if (tipo == TIPO_PRODUCTO) "Producto físico" else "Servicio local") { alCambiarPaso(1) }
+            FilaResumenPub("Título", titulo) { alCambiarPaso(1) }
+            FilaResumenPub("Categoría", categoria) { alCambiarPaso(1) }
+            FilaResumenPub("Descripción", descripcion.ifBlank { "Sin descripción" }) { alCambiarPaso(1) }
+            val totalFotos = fotosExistentes.size + imagenesNuevas.size
+            FilaResumenPub(
+                "Fotografías",
+                if (totalFotos == 0) "Sin fotos" else if (totalFotos == 1) "1 foto" else "$totalFotos fotos",
+                miniaturas = {
+                    fotosExistentes.forEach { ruta ->
+                        Box(modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Paleta.fondoNeutro)) {
+                            FotoRemota(ruta = ruta, modifier = Modifier.fillMaxSize())
+                        }
+                    }
+                    imagenesNuevas.forEach { uri ->
+                        Box(modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Paleta.fondoNeutro)) {
+                            MiniaturaLocal(uri = uri, modifier = Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            ) { alCambiarPaso(1) }
+            if (tipo == TIPO_SERVICIO) FilaResumenPub("Esquema de cobro", nombreEsquemaCobro(tipoCobro)) { alCambiarPaso(2) }
+            FilaResumenPub(if (tipo == TIPO_PRODUCTO) "Costo de insumos" else "Materiales / insumos", if (costoInsumos.isBlank()) "No indicado" else dinero(costoInsumos)) { alCambiarPaso(2) }
+            FilaResumenPub("Horas de dedicación", horas.ifBlank { "No indicadas" }) { alCambiarPaso(2) }
+            FilaResumenPub("Precio final", dinero(precio)) { alCambiarPaso(2) }
+            FilaResumenPub(
+                if (tipo == TIPO_PRODUCTO) "Entrega" else "Modalidad",
+                nombreOpcionEntrega(tipo, opcionEntrega, modalidadServicio)
+            ) { alCambiarPaso(3) }
+            FilaResumenPub("Zona pública", zona.ifBlank { "No indicada" }) { alCambiarPaso(3) }
+            // la dirección privada no se vuelve a mostrar en pantalla: solo se confirma si hay una guardada
+            FilaResumenPub("Dirección (solo tú la ves)", if (hayDireccionPrivada) "Agregada, se guarda cifrada" else "No agregada") { alCambiarPaso(3) }
+        }
+    }
+}
+
+/** Una fila del resumen: lo que escribió y un botón «Cambiar» que regresa a ese paso. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FilaResumenPub(titulo: String, valor: String, miniaturas: (@Composable () -> Unit)? = null, onCambiar: () -> Unit) {
+    Spacer(modifier = Modifier.height(10.dp))
+    HorizontalDivider(color = MkSubtitulo.copy(alpha = 0.25f))
+    Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(titulo, fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkSubtitulo)
+            Text(valor.ifBlank { "—" }, fontFamily = JakartaSansFont, fontSize = 15.sp, lineHeight = 21.sp, color = ColorTextoPrincipal)
+            if (miniaturas != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { miniaturas() }
+            }
+        }
+        TextButton(
+            onClick = onCambiar,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Cambiar: $titulo" }
+        ) { Text("Cambiar", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, color = MkTitulo) }
+    }
+}
+
+
 @Composable
 private fun TabTipoPublicacion(
     titulo: String,
@@ -1076,7 +1435,7 @@ private fun TabTipoPublicacion(
         color = if (seleccionado) Paleta.superficie else Color.Transparent,
         border = if (!seleccionado) BorderStroke(1.dp, Paleta.fondoEtiquetaVendedoraLinea) else null,
         shadowElevation = if (seleccionado) 2.dp else 0.dp,
-        modifier = modifier.heightIn(min = 44.dp)
+        modifier = modifier.heightIn(min = 48.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
@@ -1097,7 +1456,7 @@ private fun BotonEsquemaCobro(titulo: String, seleccionado: Boolean, modifier: M
         shape = RoundedCornerShape(8.dp),
         color = if (seleccionado) Paleta.tituloFijo else Paleta.tarjeta,
         border = BorderStroke(1.dp, if (seleccionado) MkTitulo else Paleta.fondoBotonVolverLinea),
-        modifier = modifier.fillMaxHeight().heightIn(min = 38.dp)
+        modifier = modifier.fillMaxHeight().heightIn(min = 48.dp)
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Text(text = titulo, fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp), color = if (seleccionado) Paleta.blanco else MkTitulo)
