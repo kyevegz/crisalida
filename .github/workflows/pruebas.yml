@@ -31,9 +31,10 @@ jobs:
           distribution: temurin
           java-version: 25
 
-      # instala el SDK de Android y acepta sus licencias (Gradle baja la plataforma que necesite)
-      - name: Instalar el SDK de Android
-        uses: android-actions/setup-android@v3
+      # el runner de GitHub ya trae el SDK de Android (ANDROID_HOME); solo se aceptan las licencias
+      # para que Gradle pueda bajar la plataforma que necesite (compileSdk 37)
+      - name: Aceptar licencias del SDK de Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       # guarda en caché las dependencias de Gradle para que las siguientes corridas sean más rápidas
       - name: Preparar Gradle
