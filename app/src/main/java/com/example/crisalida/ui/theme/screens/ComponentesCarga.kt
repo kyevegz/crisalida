@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -80,9 +81,9 @@ fun <T> rememberCarga(vararg claves: Any?, cache: CacheDe<T>? = null, llamada: s
                 Carga.Lista(r.datos)
             }
             is ResultadoApi.Error -> {
-                if (r.sinConexion && local == null) local = guardado()
+                if (r.sinRespuesta && local == null) local = guardado()
                 val viejo = local
-                if (r.sinConexion && viejo != null) Carga.Lista(viejo.datos, viejo.actualizadoEn)
+                if (r.sinRespuesta && viejo != null) Carga.Lista(viejo.datos, viejo.actualizadoEn)
                 else Carga.Falla(r.mensaje, r.sinConexion)
             }
         }
@@ -125,7 +126,7 @@ fun MensajeError(mensaje: String, onReintentar: (() -> Unit)? = null, modifier: 
         Text(mensaje, fontFamily = JakartaSansFont, fontSize = 13.sp, color = ColorTextoPrincipal, textAlign = TextAlign.Center)
         if (onReintentar != null) {
             Spacer(Modifier.height(4.dp))
-            Button(onClick = onReintentar, colors = ButtonDefaults.buttonColors(containerColor = ColorBotonEntrar)) {
+            Button(onClick = onReintentar, modifier = Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = ColorBotonEntrar)) {
                 Text("Reintentar", fontFamily = JakartaSansFont, fontSize = 13.sp)
             }
         }
@@ -159,7 +160,7 @@ fun ErrorDeCarga(
             fontSize = 13.sp, color = ColorTextoPrincipal, textAlign = TextAlign.Center)
         if (onReintentar != null) {
             Spacer(Modifier.height(4.dp))
-            Button(onClick = onReintentar, colors = ButtonDefaults.buttonColors(containerColor = ColorBotonEntrar)) {
+            Button(onClick = onReintentar, modifier = Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = ColorBotonEntrar)) {
                 Text("Reintentar", fontFamily = JakartaSansFont, fontSize = 13.sp)
             }
         }
