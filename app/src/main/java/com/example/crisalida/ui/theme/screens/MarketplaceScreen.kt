@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -173,14 +174,13 @@ fun MarketplaceScreen(
 
 @Composable
 private fun ChipFiltro(texto: String, activo: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .heightIn(min = 30.dp)
-            .clip(CircleShape)
-            .background(if (activo) MkChipSeleccionado else MkChipNormal)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center
+    // el toque mide 48 dp y TalkBack dice si está seleccionado (issue 12.9)
+    ChipAccesible(
+        seleccionado = activo,
+        colorFondo = if (activo) MkChipSeleccionado else MkChipNormal,
+        alturaPastilla = 30.dp,
+        margenHorizontal = 14.dp,
+        onClick = onClick
     ) {
         Text(
             text = texto,
@@ -205,7 +205,7 @@ private fun ProductoCard(
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = MkFondoCard),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        modifier = modifier.fillMaxWidth().clickable { onAbrir() }
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button) { onAbrir() }
     ) {
         Column(
             modifier = Modifier.padding(10.dp)

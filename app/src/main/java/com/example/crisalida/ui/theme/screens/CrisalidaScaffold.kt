@@ -5,6 +5,11 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,10 +50,11 @@ import com.example.crisalida.ui.theme.Paleta
 //Colores
 private val MkCrisalida: Color get() = Paleta.tituloRosa
 private val MkGrisInicio: Color get() = Paleta.grisInicio
-private val MkMorado: Color get() = Paleta.moradoAcento
+private val MkMorado: Color get() = Paleta.moradoEmergencia
 private val MkTextoEmergencia: Color get() = Paleta.textoEmergencia
 private val MkRosaBarra: Color get() = Paleta.rosaBarra
-private val MkRosaIconos: Color get() = Paleta.iconosBarra
+private val MkRosaIconos: Color get() = Paleta.iconosBarraNormal
+private val MkPastillaTab: Color get() = Paleta.rosaTarjeta
 private val MkSeleccionada: Color get() = Paleta.vino
 
 @Composable
@@ -132,7 +138,7 @@ fun CrisalidaScaffold(
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.crisalida_logo),
-                                contentDescription = "Logo",
+                                contentDescription = null,   // decorativo: el título ya se lee al lado
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.height(44.dp)
                             )
@@ -150,7 +156,8 @@ fun CrisalidaScaffold(
                                     fontFamily = OutfitFont,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 13.sp,
-                                    color = MkGrisInicio
+                                    color = MkGrisInicio,
+                                    modifier = Modifier.semantics { heading() }   // TalkBack: encabezado de la pantalla
                                 )
                             }
                         }
@@ -167,10 +174,10 @@ fun CrisalidaScaffold(
                             modifier = Modifier
                                 .weight(1.2f, fill = false)
                                 .widthIn(max = 200.dp)
-                                .heightIn(min = 33.dp)
+                                .heightIn(min = 48.dp)   // 12.9: antes 33 dp
                                 .clip(RoundedCornerShape(7.dp))
                                 .background(MkMorado)
-                                .clickable { (context as? Activity)?.let { activity ->
+                                .clickable(role = Role.Button, onClickLabel = "Cerrar la app y borrar lo guardado en el teléfono") { (context as? Activity)?.let { activity ->
                                     BorradoLocal.todo(context)   // borradores, cola y todo lo local, sin dejar nada en el teléfono
                                     SesionActual.cerrar()
                                     activity.finishAndRemoveTask()
@@ -190,7 +197,7 @@ fun CrisalidaScaffold(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Outlined.Logout,
-                                contentDescription = "Salida de emergencia",
+                                contentDescription = null,   // el texto de al lado ya lo dice
                                 tint = MkTextoEmergencia,
                                 modifier = Modifier.size(26.dp)
                             )
@@ -214,7 +221,8 @@ fun CrisalidaScaffold(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(altoBarraInferior),
+                                .height(altoBarraInferior)
+                                .selectableGroup(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             // La pestaña activa se resalta en un color vino oscuro, las demás quedan en rosa claro.
@@ -250,16 +258,26 @@ fun BottomVectorTabItem(
     compacto: Boolean = false,
     onClick: () -> Unit
 ) {
+    // 12.9: toda la pestaña se toca (alto de la barra), TalkBack dice «pestaña, seleccionada» y lee el nombre una sola vez
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.clickable { onClick() }
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier.fillMaxHeight().selectable(selected = isSelected, onClick = onClick, role = Role.Tab)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (isSelected) MkSeleccionada else MkRosaIconos,
-            modifier = Modifier.size(if (compacto) 26.dp else 33.dp)
-        )
+        // la pestaña activa no se distingue solo por el color: lleva una pastilla detrás del icono
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (isSelected) MkPastillaTab else Color.Transparent)
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isSelected) MkSeleccionada else MkRosaIconos,
+                modifier = Modifier.size(if (compacto) 26.dp else 33.dp)
+            )
+        }
         Text(
             text = label,
             fontFamily = OutfitFont,

@@ -155,13 +155,13 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
     composable("home") { ConEscalaDeTexto(tope = 2f) { HomeScreen(onNavigate = ir, onAbrirReto = abrirReto, onAbrirProducto = abrirProducto, onPublicarReto = publicarReto) } }
     composable("bienestar") {
         SoloVendedora(navController) {
-            ConEscalaDeTexto { BienestarScreen(onNavigate = ir, onVerRegistros = { navController.navigate("bienestar_registros") }) }
+            ConEscalaDeTexto(tope = 2f) { BienestarScreen(onNavigate = ir, onVerRegistros = { navController.navigate("bienestar_registros") }) }
         }
     }
     composable("mascota") { SoloVendedora(navController) { ConEscalaDeTexto { MascotaScreen (onNavigate =  ir) } } }
     composable("perfil") {
         val contexto = LocalContext.current
-        ConEscalaDeTexto {
+        ConEscalaDeTexto(tope = 2f) {
             PerfilScreen(
                 onNavigate = ir, onEditar = editar,
                 onAbrirConfiguracion = { navController.navigate("configuracion") },

@@ -2,6 +2,12 @@ package com.example.crisalida.ui.theme.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -184,7 +190,7 @@ fun BienestarScreen(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         placeholder = { Text("Busca tu emoción (ej. triste, cansada...)", fontFamily = JakartaSansFont, fontSize = 14.sp) },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar emoción", tint = ColorPlaceholder) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ColorPlaceholder) },   // decorativo: el campo ya dice qué se busca
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
@@ -611,7 +617,7 @@ fun EscalaConCaritas(
         Triple(5, "5", "😵")
     )
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         niveles.forEach { (num, label, emoji) ->
@@ -624,12 +630,15 @@ fun EscalaConCaritas(
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (selected) ColorTextoPrincipal else ColorCamposFondo.copy(alpha = 0.4f))
-                    .clickable { onSelect(num) }
+                    // 12.9: TalkBack lee «Nivel 3 de 5, botón de opción, seleccionado» (el emoji solo no dice nada útil)
+                    .selectable(selected = selected, onClick = { onSelect(num) }, role = Role.RadioButton)
+                    .semantics { contentDescription = "Nivel $num de ${niveles.size}" }
                     .padding(vertical = 8.dp)
             ) {
-                Text(text = emoji, fontSize = 20.sp)
+                Text(text = emoji, fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics { })
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
+                    modifier = Modifier.clearAndSetSemantics { },
                     text = label,
                     fontFamily = OutfitFont,
                     fontWeight = FontWeight.Bold,

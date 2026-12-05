@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -958,12 +959,13 @@ fun ItemPortafolioCardFiel(
                         shape = RoundedCornerShape(8.dp),
                         color = Paleta.rosaGrisClaro,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)   // 12.9: antes 38 dp
+                            .semantics { role = Role.Button }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
                                 imageVector = Icons.Outlined.Pause,
-                                contentDescription = "Pausar",
+                                contentDescription = "Pausar publicación",
                                 tint = MkTitulo,
                                 modifier = Modifier.size(20.dp)
                             )

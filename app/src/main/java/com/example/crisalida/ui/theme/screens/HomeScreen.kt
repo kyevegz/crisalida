@@ -42,6 +42,7 @@ import com.example.crisalida.data.RetosRepositorio
 import com.example.crisalida.data.SesionActual
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import com.example.crisalida.data.PublicacionDto
 import com.example.crisalida.data.MarketplaceRepositorio
 import com.example.crisalida.data.RetoDto
@@ -154,7 +155,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .padding(start = MargenIzqArriba, end = MargenDerArriba)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onNavigate("bienestar") }
+                            .clickable(role = Role.Button) { onNavigate("bienestar") }
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
@@ -439,7 +440,7 @@ fun HomeScreen(
                             .padding(horizontal = MargenTarjetas)
                             .clip(RoundedCornerShape(8.dp))
                             .background(MkSuperficieSuave)
-                            .clickable { onAbrirReto(reto.retoId) }
+                            .clickable(role = Role.Button) { onAbrirReto(reto.retoId) }
                             .padding(start = 5.dp, end = 5.dp, top = 5.dp)
                     ) {
                         //etiqueta de complejidad y duración aprox
@@ -730,7 +731,7 @@ private fun ProductoDestacado(p: PublicacionDto, onAbrir: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = MargenTarjetas)
-            .clickable { onAbrir(p.id) }
+            .clickable(role = Role.Button) { onAbrir(p.id) }
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
             Row {
