@@ -1061,6 +1061,7 @@ private fun ContenidoPerfilCompradora(
     Spacer(modifier = Modifier.height(20.dp))
 
     if (pestana == 0) {
+        TarjetaBorradorRetoPerfil(onContinuar = onPublicarReto)   // el reto que dejó a medias (si hay)
         SeccionMisRetosPublicados()
         Spacer(modifier = Modifier.height(6.dp))
         Button(

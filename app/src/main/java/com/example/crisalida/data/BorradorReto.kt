@@ -11,6 +11,9 @@ import org.json.JSONObject
 object BorradorReto {
     private const val CLAVE = "borrador_reto"
 
+    /** Lo pone el Perfil al tocar «Continuar»: el formulario lo lee una vez y abre directo en el paso guardado (solo en memoria). */
+    @Volatile var continuarAlAbrir: Boolean = false
+
     data class Guardado(val datos: DatosReto, val paso: Int, val actualizadoEn: Long)
 
     fun guardar(contexto: Context, datos: DatosReto, paso: Int): Boolean {

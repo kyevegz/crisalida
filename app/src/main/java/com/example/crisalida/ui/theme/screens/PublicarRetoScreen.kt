@@ -257,6 +257,15 @@ fun PublicarRetoScreen(
         borradorGuardado = null
     }
 
+    // «Continuar» desde el Perfil: se retoma el borrador sin volver a preguntar
+    LaunchedEffect(Unit) {
+        if (BorradorReto.continuarAlAbrir) {
+            BorradorReto.continuarAlAbrir = false
+            val guardado = borradorGuardado
+            if (guardado != null && resultado == null && !hayContenidoParaBorradorReto(datos)) continuarBorrador(guardado)
+        }
+    }
+
     CrisalidaScaffold(currentTitle = "Publicar reto", selectedTab = 5, onNavigate = onNavigate) { innerPadding ->
         ContenidoCentrado(innerPadding) {
             Column(
