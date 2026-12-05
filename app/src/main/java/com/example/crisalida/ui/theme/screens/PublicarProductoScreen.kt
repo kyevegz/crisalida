@@ -14,6 +14,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.example.crisalida.data.DatosPublicacion
+import com.example.crisalida.data.TARIFA_HORA_RESPALDO
+import com.example.crisalida.data.calcularSugerenciaPrecio
+import com.example.crisalida.data.mensajeSinSugerencia
+import com.example.crisalida.data.tarifaHoraValida
+import com.example.crisalida.data.textoDesgloseSugerencia
+import com.example.crisalida.data.textoDinero
+import com.example.crisalida.data.textoPrecioParaCampo
+import com.example.crisalida.data.textoTarifaHora
+import com.example.crisalida.data.yaUsaLaSugerencia
 import com.example.crisalida.data.PUB_DESCRIPCION_MAX
 import com.example.crisalida.data.PUB_PUNTO_MAX
 import com.example.crisalida.data.PUB_TITULO_MAX
@@ -136,14 +145,13 @@ fun PublicarProductoScreen(
     var horasDedicacion by remember { mutableStateOf("") }
     var precioFinal by remember { mutableStateOf("") }
 
-    var saltarSugerencia by remember { mutableStateOf(false) }
-    LaunchedEffect(costoInsumos, horasDedicacion) {
-        if (saltarSugerencia) { saltarSugerencia = false; return@LaunchedEffect }
-        val insumos = costoInsumos.toDoubleOrNull() ?: 0.0
-        val horas = horasDedicacion.toDoubleOrNull() ?: 0.0
-        if (insumos > 0 || horas > 0) {
-            val sugerido = insumos + (horas * 75.0)
-            precioFinal = String.format("%.2f", sugerido)
+    // la sugerencia de precio ya NO se escribe sola en el precio final (issue 12.5): la vendedora toca «Usar sugerencia».
+    // La tarifa por hora la entrega el servidor; sin conexión o sin respuesta válida se usan $75 por hora.
+    var tarifaHora by remember { mutableDoubleStateOf(TARIFA_HORA_RESPALDO) }
+    LaunchedEffect(Unit) {
+        when (val r = MarketplaceRepositorio.configuracion()) {
+            is ResultadoApi.Exito -> tarifaHora = tarifaHoraValida(r.datos.tarifaHoraBase)
+            is ResultadoApi.Error -> Unit   // sin internet o servidor sin esa ruta: se queda el respaldo
         }
     }
 
@@ -300,7 +308,6 @@ fun PublicarProductoScreen(
             costoInsumos = j.optString("insumos"); horasDedicacion = j.optString("horas"); precioFinal = j.optString("precio")
             modalidadServicio = j.optInt("modalidad", 1); tipoCobroServicio = j.optInt("cobro", 1); opcionEntrega = j.optInt("entrega", 1)
             zonaPublica = j.optString("zona")
-            saltarSugerencia = costoInsumos.isNotBlank() || horasDedicacion.isNotBlank()
             paso = pasoValidoPublicacion(j.optInt("paso", 1))   // vuelve al paso donde se quedó (los borradores viejos: paso 1)
             tocados = emptySet()
             borradorId = b.id
@@ -348,7 +355,6 @@ fun PublicarProductoScreen(
                     opcionEntrega = d.opcionEntrega ?: 1
                     zonaPublica = d.zonaPublica.orEmpty()
                     puntoEntrega = d.puntoEntrega.orEmpty()
-                    saltarSugerencia = costoInsumos.isNotBlank() || horasDedicacion.isNotBlank()
                     fotosExistentes.clear(); fotosExistentes.addAll(d.imagenes)
                 }
             }
@@ -620,6 +626,8 @@ fun PublicarProductoScreen(
                         alCambiarHoras = { horasDedicacion = it },
                         precioFinal = precioFinal,
                         alCambiarPrecio = { precioFinal = it },
+                        tarifaHora = tarifaHora,
+                        alUsarSugerencia = { precioFinal = it; marcar("precio") },
                         errorDe = ::errorDe,
                         marcar = ::marcar
                     )
@@ -1158,6 +1166,8 @@ private fun PasoPrecio(
     alCambiarHoras: (String) -> Unit,
     precioFinal: String,
     alCambiarPrecio: (String) -> Unit,
+    tarifaHora: Double,
+    alUsarSugerencia: (String) -> Unit,
     errorDe: (String) -> String?,
     marcar: (String) -> Unit
 ) {
@@ -1220,22 +1230,52 @@ private fun PasoPrecio(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // la sugerencia de precio queda como estaba (issue 12.4 no la modifica)
-            Row(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MkVerdeSugeridoFondo).padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // sugerencia de precio (issue 12.5): muestra la cifra y cómo se calculó, pero no toca el precio final
+            // hasta que la vendedora toca «Usar sugerencia»
+            val sugerencia = calcularSugerenciaPrecio(costoInsumos, horas, tarifaHora)
+            Column(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MkVerdeSugeridoFondo).padding(12.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Rango Justo Sugerido", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkVerdeSugeridoTexto)
-                    Text(text = "Cubre insumos + \$75/hr base digna", fontFamily = JakartaSansFont, fontSize = 12.sp, color = MkVerdeSugeridoTexto)
+                Text(text = "Precio sugerido", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkVerdeSugeridoTexto)
+                Text(
+                    text = "Cubre tus insumos y paga cada hora a ${textoTarifaHora(tarifaHora)}, una base digna.",
+                    fontFamily = JakartaSansFont, fontSize = 12.sp, lineHeight = 17.sp, color = MkVerdeSugeridoTexto
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                if (sugerencia == null) {
+                    Text(
+                        text = mensajeSinSugerencia(costoInsumos, horas),
+                        fontFamily = JakartaSansFont, fontSize = 13.sp, lineHeight = 18.sp, color = MkVerdeSugeridoTexto
+                    )
+                } else {
+                    val cifra = textoDinero(sugerencia.total) + " MXN"
+                    Column(modifier = Modifier.semantics(mergeDescendants = true) { }) {
+                        Text(text = cifra, fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = MkVerdeSugeridoTexto)
+                        Text(
+                            text = textoDesgloseSugerencia(sugerencia),
+                            fontFamily = JakartaSansFont, fontSize = 13.sp, lineHeight = 18.sp, color = MkVerdeSugeridoTexto
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (yaUsaLaSugerencia(precioFinal, sugerencia)) {
+                        Text(
+                            text = "✓ Ya usas la sugerencia como precio final",
+                            fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkVerdeSugeridoTexto
+                        )
+                    } else {
+                        Button(
+                            onClick = { alUsarSugerencia(textoPrecioParaCampo(sugerencia)) },
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Usar la sugerencia de $cifra como precio final" },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Paleta.tituloFijo)
+                        ) { Text("Usar sugerencia", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Paleta.blanco) }
+                    }
                 }
-                Text(text = "Estimado automático", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, color = MkVerdeSugeridoTexto, modifier = Modifier.padding(start = 8.dp))
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            EtiquetaCampo("Precio final (Calculado o editable)")
+            EtiquetaCampo("Precio final (lo puedes cambiar)")
             OutlinedTextField(
                 value = precioFinal,
                 onValueChange = alCambiarPrecio,

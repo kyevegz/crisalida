@@ -221,6 +221,10 @@ interface ApiService {
         @Query("q") busqueda: String?
     ): Response<CatalogoResponse>
 
+    // ajustes del formulario de publicar (tarifa por hora de la sugerencia de precio); va antes que marketplace/{id}
+    @GET("marketplace/configuracion")
+    suspend fun marketplaceConfiguracion(): Response<ConfiguracionMarketplaceResponse>
+
     @GET("marketplace/{id}")
     suspend fun marketplaceDetalle(@Path("id") id: String): Response<PublicacionDto>
 
