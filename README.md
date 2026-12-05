@@ -1,4 +1,4 @@
-# Crisálida 
+# Crisálida
 Por Carrillo Castillo Jimena y Vázquez Canchola Maryjose
 
 App móvil (Android) de acompañamiento y emprendimiento para mujeres en situación de vulnerabilidad en zonas rurales de Guanajuato. Combina un **radar de talentos**, **microrretos** remunerados, un **marketplace** de productos y servicios, **bienestar emocional** privado, y una mascota virtual (**Lilu**) que crece con las flores que la usuaria gana. Incluye una **galería de mariposas** como app de camuflaje para proteger su seguridad.
@@ -49,6 +49,22 @@ cp env.example .env        # llena tus datos de Neon y las llaves secretas
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 En Render: *Build* `pip install -r requirements.txt` · *Start* `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+
+## Correr las pruebas
+Las pruebas unitarias (reglas del dictado, PIN, líneas de ayuda, pasos de los formularios, recientes, sugerencia de precio, etc.) están en `app/src/test/`. No necesitan teléfono ni emulador.
+
+**Desde la terminal**, en la carpeta del proyecto:
+```bash
+./gradlew testDebugUnitTest          # Linux y macOS
+gradlew.bat testDebugUnitTest        # Windows
+```
+**Desde Android Studio:** clic derecho sobre la carpeta `app/src/test` → *Run Tests in 'test'*.
+
+El reporte con el detalle de cada prueba queda en `app/build/reports/tests/testDebugUnitTest/index.html`.
+
+**Automático:** en cada pull request, GitHub Actions (`.github/workflows/pruebas.yml`) corre `./gradlew testDebugUnitTest` y marca el PR en rojo si alguna prueba falla. Si falla, en la corrida se puede descargar el reporte.
+
+**Backend:** las pruebas del servidor están en su propio repositorio (`pip install -r requirements-dev.txt` y luego `pytest`).
 
 ## Mediciones de rendimiento |
 | Medición |	Resultado |

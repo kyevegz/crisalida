@@ -362,7 +362,7 @@ private fun EncabezadoConOjo(titulo: String, visible: Boolean, onAlternar: () ->
             titulo, fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 15.sp,
             color = ColorTextoPrincipal, modifier = Modifier.weight(1f)
         )
-        IconButton(onClick = onAlternar, modifier = Modifier.size(48.dp))   // 12.9: antes 32 dp {
+        IconButton(onClick = onAlternar, modifier = Modifier.size(48.dp)) {   // 12.9: antes 32 dp
             Icon(
                 imageVector = if (visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                 contentDescription = if (visible) "Ocultar" else "Ver",

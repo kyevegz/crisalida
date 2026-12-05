@@ -344,7 +344,7 @@ private fun EtiquetaPin(titulo: String, visible: Boolean, onAlternar: () -> Unit
             modifier = Modifier.weight(1f, fill = false)
         )
         Spacer(modifier = Modifier.width(8.dp))
-        IconButton(onClick = onAlternar, modifier = Modifier.size(48.dp))   // 12.9: antes 24 dp {
+        IconButton(onClick = onAlternar, modifier = Modifier.size(48.dp)) {   // 12.9: antes 24 dp
             Icon(
                 imageVector = if (visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                 contentDescription = if (visible) "Ocultar PIN" else "Ver PIN",
