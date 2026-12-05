@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import com.example.crisalida.ui.theme.ColorTextoEnlace
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -151,7 +152,7 @@ fun RegisterScreen(
             fontFamily = JakartaSansFont,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
-            color = ColorBotonEntrar,
+            color = ColorTextoEnlace,
             textAlign = TextAlign.Center
         )
 
@@ -343,7 +344,7 @@ private fun EtiquetaPin(titulo: String, visible: Boolean, onAlternar: () -> Unit
             modifier = Modifier.weight(1f, fill = false)
         )
         Spacer(modifier = Modifier.width(8.dp))
-        IconButton(onClick = onAlternar, modifier = Modifier.size(24.dp)) {
+        IconButton(onClick = onAlternar, modifier = Modifier.size(48.dp))   // 12.9: antes 24 dp {
             Icon(
                 imageVector = if (visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                 contentDescription = if (visible) "Ocultar PIN" else "Ver PIN",

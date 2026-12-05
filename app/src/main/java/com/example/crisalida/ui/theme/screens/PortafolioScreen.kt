@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import com.example.crisalida.ui.theme.lineasMaximas
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import com.example.crisalida.data.Caches
@@ -151,7 +152,7 @@ fun PortafolioScreen(
                                 fontFamily = OutfitFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 24.sp,
-                                maxLines = 2,
+                                maxLines = lineasMaximas(2),
                                 overflow = TextOverflow.Ellipsis,
                                 color = MkTitulo
                             )

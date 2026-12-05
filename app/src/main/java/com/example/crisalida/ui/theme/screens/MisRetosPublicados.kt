@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import com.example.crisalida.ui.theme.lineasMaximas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -271,7 +272,7 @@ private fun TarjetaMiReto(
                     Text(
                         text = reto.titulo,
                         fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-                        color = Paleta.textoNegro, maxLines = 2, overflow = TextOverflow.Ellipsis
+                        color = Paleta.textoNegro, maxLines = lineasMaximas(2), overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = formatoPrecio(reto.compensacion) + " MXN",

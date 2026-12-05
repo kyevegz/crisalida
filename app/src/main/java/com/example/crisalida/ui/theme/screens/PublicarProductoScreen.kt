@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import com.example.crisalida.ui.theme.lineasMaximas
 import androidx.compose.ui.focus.focusRequester
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusable
@@ -793,7 +794,7 @@ fun PublicarProductoScreen(
                     borradoresGuardados.forEach { b ->
                         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(b.titulo, fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkTitulo, maxLines = 2)
+                                Text(b.titulo, fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MkTitulo, maxLines = lineasMaximas(2))
                                 Text(
                                     java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale("es", "MX")).format(java.util.Date(b.actualizadoEn)),
                                     fontFamily = JakartaSansFont, fontSize = 12.sp, color = MkSubtitulo
@@ -1060,7 +1061,7 @@ private fun PasoQueOfreces(
                                         fontSize = 12.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         color = if (isSelected) Paleta.blanco else ColorTextoPrincipal,
-                                        maxLines = 2,
+                                        maxLines = lineasMaximas(2),
                                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )

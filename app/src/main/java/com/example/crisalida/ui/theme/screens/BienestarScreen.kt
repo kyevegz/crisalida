@@ -1,7 +1,17 @@
 package com.example.crisalida.ui.theme.screens
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import com.example.crisalida.ui.theme.ColorTextoEnlace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -156,7 +166,8 @@ fun BienestarScreen(
                             fontFamily = OutfitFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 32.sp,
-                            color = ColorTextoPrincipal
+                            color = ColorTextoPrincipal,
+                            modifier = Modifier.semantics { heading() }
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -176,7 +187,8 @@ fun BienestarScreen(
                         fontFamily = JakartaSansFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
-                        color = ColorTextoPrincipal
+                        color = ColorTextoPrincipal,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -184,7 +196,7 @@ fun BienestarScreen(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         placeholder = { Text("Busca tu emoción (ej. triste, cansada...)", fontFamily = JakartaSansFont, fontSize = 14.sp) },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar emoción", tint = ColorPlaceholder) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ColorPlaceholder) },   // decorativo: el campo ya dice qué se busca
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
@@ -214,6 +226,7 @@ fun BienestarScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .heightIn(min = 48.dp)
+                                            .semantics { role = Role.RadioButton; selected = isSelected }   // 12.9: TalkBack dice «seleccionada»
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
@@ -279,7 +292,8 @@ fun BienestarScreen(
                                 fontFamily = OutfitFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,
-                                color = ColorTextoPrincipal
+                                color = ColorTextoPrincipal,
+                                modifier = Modifier.semantics { heading() }
                             )
                             Text(
                                 text = "Evalúa tus sensaciones actuales en las tres dimensiones:",
@@ -300,7 +314,8 @@ fun BienestarScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             EscalaConCaritas(
                                 seleccionActual = tensionFisica,
-                                onSelect = { tensionFisica = it }
+                                onSelect = { tensionFisica = it },
+                                pregunta = "Tensión en hombros y cuerpo"
                             )
 
                             Spacer(modifier = Modifier.height(14.dp))
@@ -316,7 +331,8 @@ fun BienestarScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             EscalaConCaritas(
                                 seleccionActual = claridadMental,
-                                onSelect = { claridadMental = it }
+                                onSelect = { claridadMental = it },
+                                pregunta = "Claridad mental"
                             )
 
                             Spacer(modifier = Modifier.height(14.dp))
@@ -332,7 +348,8 @@ fun BienestarScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             EscalaConCaritas(
                                 seleccionActual = nivelEnergia,
-                                onSelect = { nivelEnergia = it }
+                                onSelect = { nivelEnergia = it },
+                                pregunta = "Nivel de energía disponible"
                             )
 
                             Spacer(modifier = Modifier.height(18.dp))
@@ -373,7 +390,8 @@ fun BienestarScreen(
                         fontFamily = OutfitFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = ColorTextoPrincipal
+                        color = ColorTextoPrincipal,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Text(
                         text = "Responde los pensamientos que resuenen en este momento:",
@@ -468,7 +486,8 @@ fun BienestarScreen(
                                 fontFamily = OutfitFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,
-                                color = ColorTextoPrincipal
+                                color = ColorTextoPrincipal,
+                                modifier = Modifier.semantics { heading() }
                             )
                             Spacer(modifier = Modifier.height(10.dp))
 
@@ -558,7 +577,7 @@ fun BienestarScreen(
                     ) {
                         Text(
                             "Ver mis registros",
-                            fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ColorBotonEntrar
+                            fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ColorTextoEnlace
                         )
                     }
                     Spacer(modifier = Modifier.height(32.dp))
@@ -573,7 +592,7 @@ fun BienestarScreen(
             text = { Text(text = texto, fontFamily = JakartaSansFont, color = ColorTextoPrincipal) },
             confirmButton = {
                 TextButton(onClick = { aviso = null }) {
-                    Text("Entendido", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, color = ColorBotonEntrar)
+                    Text("Entendido", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, color = ColorTextoEnlace)
                 }
             },
             containerColor = Paleta.superficie
@@ -601,7 +620,8 @@ private fun FilaGuardar(contenido: @Composable () -> Unit) {
 @Composable
 fun EscalaConCaritas(
     seleccionActual: Int?,
-    onSelect: (Int) -> Unit
+    onSelect: (Int) -> Unit,
+    pregunta: String = ""   // se lee antes del nivel: «Claridad mental, nivel 2 de 5, cara sonriente»
 ) {
     val niveles = listOf(
         Triple(1, "1", "😁"),
@@ -610,8 +630,9 @@ fun EscalaConCaritas(
         Triple(4, "4", "🙁"),
         Triple(5, "5", "😵")
     )
+    val caras = listOf("cara muy sonriente", "cara sonriente", "cara neutral", "cara triste", "cara mareada")
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         niveles.forEach { (num, label, emoji) ->
@@ -624,12 +645,15 @@ fun EscalaConCaritas(
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (selected) ColorTextoPrincipal else ColorCamposFondo.copy(alpha = 0.4f))
-                    .clickable { onSelect(num) }
+                    // 12.9: TalkBack lee «Nivel 3 de 5, botón de opción, seleccionado» (el emoji solo no dice nada útil)
+                    .selectable(selected = selected, onClick = { onSelect(num) }, role = Role.RadioButton)
+                    .semantics { contentDescription = (if (pregunta.isBlank()) "Nivel" else "$pregunta, nivel") + " $num de ${niveles.size}, ${caras[num - 1]}" }
                     .padding(vertical = 8.dp)
             ) {
-                Text(text = emoji, fontSize = 20.sp)
+                Text(text = emoji, fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics { })
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
+                    modifier = Modifier.clearAndSetSemantics { },
                     text = label,
                     fontFamily = OutfitFont,
                     fontWeight = FontWeight.Bold,

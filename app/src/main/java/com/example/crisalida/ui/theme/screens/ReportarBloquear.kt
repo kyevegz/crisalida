@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,7 +58,7 @@ fun BotonesReportarBloquear(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
                 onClick = reportar,
-                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Outlined.Flag, contentDescription = null, tint = RbVino, modifier = Modifier.size(18.dp))
@@ -66,7 +68,7 @@ fun BotonesReportarBloquear(
             if (bloquear != null) {
                 OutlinedButton(
                     onClick = bloquear,
-                    modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Outlined.Block, contentDescription = null, tint = RbVino, modifier = Modifier.size(18.dp))
@@ -95,7 +97,7 @@ fun IconosReportarBloquear(
     ConDialogosSeguridad(objetivo, objetivoId, nombre, puedeBloquear, onBloqueada) { reportar, bloquear ->
         Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (bloquear != null) BotonCircular(Icons.Outlined.Block, "Bloquear a $quien", bloquear)
-            BotonCircular(Icons.Outlined.Flag, "Reportar", reportar)
+            BotonCircular(Icons.Outlined.Flag, if (objetivo == ObjetivoSeguridad.RETO) "Reportar este reto" else "Reportar esta publicación", reportar)
         }
     }
 }
@@ -106,7 +108,7 @@ private fun BotonCircular(icono: androidx.compose.ui.graphics.vector.ImageVector
         onClick = onClick,
         shape = CircleShape,
         color = ColorCamposFondo,
-        modifier = Modifier.size(44.dp)
+        modifier = Modifier.size(48.dp).semantics { role = Role.Button }   // 12.9: antes 44 dp
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Icon(icono, contentDescription = descripcion, tint = RbVino, modifier = Modifier.size(26.dp))

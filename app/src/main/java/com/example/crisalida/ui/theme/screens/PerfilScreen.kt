@@ -1,9 +1,12 @@
 package com.example.crisalida.ui.theme.screens
 
+import androidx.compose.ui.semantics.selected
+import com.example.crisalida.ui.theme.lineasMaximas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -195,7 +198,7 @@ fun PerfilScreen(
                                 fontFamily = OutfitFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 28.sp,
-                                maxLines = 2,
+                                maxLines = lineasMaximas(2),
                                 overflow = TextOverflow.Ellipsis,
                                 color = MkTitulo
                             )
@@ -344,7 +347,8 @@ fun PerfilScreen(
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 text = "¿Cómo subo de nivel?",
-                                fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MkTitulo
+                                fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MkTitulo,
+                                modifier = Modifier.semantics { heading() }
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
@@ -428,7 +432,8 @@ fun PerfilScreen(
                                 fontFamily = OutfitFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 24.sp,
-                                color = MkTitulo
+                                color = MkTitulo,
+                                modifier = Modifier.semantics { heading() }
                             )
                             Text(
                                 text = "${publicacionesPortafolio.size} publicaciones registradas",
@@ -500,7 +505,8 @@ fun PerfilScreen(
                         fontFamily = OutfitFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
-                        color = MkTitulo
+                        color = MkTitulo,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Text(
                         text = "Insignias desbloqueadas a partir de tus respuestas en tu registro.",
@@ -669,6 +675,7 @@ fun PerfilScreen(
                                 .size(48.dp)
                                 .clip(CircleShape)
                                 .background(if (avatarSeleccionado == emoji) MkBarraFondo else Paleta.fondoNeutro.copy(alpha = 0.3f))
+                                .semantics { selected = avatarSeleccionado == emoji; role = Role.RadioButton }   // 12.9
                                 .clickable {
                                     val anterior = avatarSeleccionado
                                     avatarSeleccionado = emoji
@@ -736,7 +743,7 @@ private fun CardEstadisticaColumna(
                 fontSize = 12.sp,
                 color = MkSubtitulo,
                 textAlign = TextAlign.Center,
-                maxLines = 2
+                maxLines = lineasMaximas(2)
             )
         }
     }
@@ -833,7 +840,7 @@ fun ItemPortafolioCardFiel(
                         fontFamily = OutfitFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        maxLines = 2,
+                        maxLines = lineasMaximas(2),
                         overflow = TextOverflow.Ellipsis,
                         color = Paleta.textoNegro
                     )
@@ -870,7 +877,7 @@ fun ItemPortafolioCardFiel(
                     fontFamily = JakartaSansFont,
                     fontSize = 12.sp,
                     color = MkSubtitulo,
-                    maxLines = 2,
+                    maxLines = lineasMaximas(2),
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -958,12 +965,13 @@ fun ItemPortafolioCardFiel(
                         shape = RoundedCornerShape(8.dp),
                         color = Paleta.rosaGrisClaro,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)   // 12.9: antes 38 dp
+                            .semantics { role = Role.Button }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
                                 imageVector = Icons.Outlined.Pause,
-                                contentDescription = "Pausar",
+                                contentDescription = "Pausar publicación",
                                 tint = MkTitulo,
                                 modifier = Modifier.size(20.dp)
                             )

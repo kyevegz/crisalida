@@ -1,5 +1,7 @@
 package com.example.crisalida.ui.theme.screens
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -806,17 +808,17 @@ private fun PreguntaView(
                 }
             }
 
-            "chips" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            "chips" -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {   // cada chip ya mide 48 dp de alto (12.9)
                 pregunta.opciones.forEach { opcion ->
                     val marcada = opcion.id in seleccion
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = 26.dp)
-                            .clip(CircleShape)
-                            .background(if (marcada) Paleta.oscuroRelleno else MkLila)
-                            .clickable(enabled = habilitado) { onAlternar(opcion.id) }
-                            .padding(horizontal = 15.dp, vertical = 2.dp),
-                        contentAlignment = Alignment.Center
+                    ChipAccesible(   // 12.9: toque de 48 dp (antes 26 dp) y estado marcado para TalkBack
+                        seleccionado = marcada,
+                        colorFondo = if (marcada) Paleta.oscuroRelleno else MkLila,
+                        alturaPastilla = 30.dp,
+                        margenHorizontal = 15.dp,
+                        multiple = true,
+                        habilitado = habilitado,
+                        onClick = { onAlternar(opcion.id) }
                     ) {
                         Text(
                             text = opcion.texto,
@@ -889,7 +891,7 @@ private fun OpcionFila(
             .heightIn(min = 53.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(MkLila)
-            .clickable(enabled = habilitado, onClick = onClick)
+            .selectable(selected = marcada, enabled = habilitado, onClick = onClick, role = if (esRadio) Role.RadioButton else Role.Checkbox)   // 12.9: TalkBack dice si está marcada
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

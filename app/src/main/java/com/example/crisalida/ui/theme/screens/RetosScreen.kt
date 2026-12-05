@@ -3,6 +3,7 @@ package com.example.crisalida.ui.theme.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -197,14 +198,12 @@ fun RetosScreen(
                 ) {
                     listOf("Disponibles" to false, "Mis retos" to true).forEach { (texto, esMios) ->
                         val sel = verMisRetos == esMios
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(CircleShape)
-                                .background(if (sel) MkVerde else MkChipNormal)
-                                .clickable { verMisRetos = esMios }
-                                .padding(horizontal = 16.dp),
-                            contentAlignment = Alignment.Center
+                        ChipAccesible(   // 12.9: toque de 48 dp y estado seleccionado para TalkBack
+                            seleccionado = sel,
+                            colorFondo = if (sel) MkVerde else MkChipNormal,
+                            alturaPastilla = 36.dp,
+                            margenHorizontal = 16.dp,
+                            onClick = { verMisRetos = esMios }
                         ) {
                             Text(
                                 text = texto,
@@ -226,14 +225,12 @@ fun RetosScreen(
                 ) {
                     items(categorias.size) { i ->
                         val activoChip = i == seleccion
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 34.dp)
-                                .clip(CircleShape)
-                                .background(if (activoChip) MkChipSeleccionado else MkChipNormal)
-                                .clickable { seleccion = i }
-                                .padding(horizontal = 13.dp),
-                            contentAlignment = Alignment.Center
+                        ChipAccesible(
+                            seleccionado = activoChip,
+                            colorFondo = if (activoChip) MkChipSeleccionado else MkChipNormal,
+                            alturaPastilla = 34.dp,
+                            margenHorizontal = 13.dp,
+                            onClick = { seleccion = i }
                         ) {
                             Text(
                                 text = categorias[i],
@@ -335,7 +332,7 @@ private fun RetoCard(
         shape = RoundedCornerShape(6.dp),
         colors = CardDefaults.cardColors(containerColor = MkFondoCard),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        modifier = modifier.fillMaxWidth().clickable { onAbrir() }
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button) { onAbrir() }
     ) {
         Column(modifier = Modifier.padding(start = 13.dp, end = 11.dp, top = 10.dp, bottom = 13.dp)) {
 

@@ -45,6 +45,13 @@ fun ConEscalaDeTexto(tope: Float = 1.6f, contenido: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Cuántas líneas se permiten antes de cortar un texto con «…» (issue 12.9). Con la letra normal se conserva el límite
+ * del diseño; con texto grande (130 % o más) se quita para que el nombre o título se lea completo.
+ */
+@Composable
+fun lineasMaximas(normal: Int): Int = if (LocalDensity.current.fontScale >= 1.3f) Int.MAX_VALUE else normal
+
 // para las barras de arriba y abajo, que tienen alto fijo: casi no crece, se limita por cuestiones de limites
 @Composable
 fun ConEscalaLimitada(tope: Float, contenido: @Composable () -> Unit) {

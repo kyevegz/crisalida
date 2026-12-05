@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import com.example.crisalida.ui.theme.lineasMaximas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,6 +43,7 @@ import com.example.crisalida.data.RetosRepositorio
 import com.example.crisalida.data.SesionActual
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import com.example.crisalida.data.PublicacionDto
 import com.example.crisalida.data.MarketplaceRepositorio
 import com.example.crisalida.data.RetoDto
@@ -125,7 +127,8 @@ fun HomeScreen(
                         fontFamily = JakartaSansFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
-                        color = MkTitulo
+                        color = MkTitulo,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -154,7 +157,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .padding(start = MargenIzqArriba, end = MargenDerArriba)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onNavigate("bienestar") }
+                            .clickable(role = Role.Button) { onNavigate("bienestar") }
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
@@ -181,7 +184,8 @@ fun HomeScreen(
                                     fontFamily = JakartaSansFont,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
-                                    color = MkTitulo
+                                    color = MkTitulo,
+                                    modifier = Modifier.semantics { heading() }
                                 )
                                 Text(
                                     text = "Escribe lo que traes en la cabeza o en el corazón, sin presiones. " +
@@ -439,7 +443,7 @@ fun HomeScreen(
                             .padding(horizontal = MargenTarjetas)
                             .clip(RoundedCornerShape(8.dp))
                             .background(MkSuperficieSuave)
-                            .clickable { onAbrirReto(reto.retoId) }
+                            .clickable(role = Role.Button) { onAbrirReto(reto.retoId) }
                             .padding(start = 5.dp, end = 5.dp, top = 5.dp)
                     ) {
                         //etiqueta de complejidad y duración aprox
@@ -505,7 +509,7 @@ fun HomeScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp,
                                     color = MkTextoOscuro,
-                                    maxLines = 2,
+                                    maxLines = lineasMaximas(2),
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
@@ -513,7 +517,7 @@ fun HomeScreen(
                                     fontFamily = JakartaSansFont,
                                     fontSize = 15.sp,
                                     color = MkTextoSuave,
-                                    maxLines = 2,
+                                    maxLines = lineasMaximas(2),
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
@@ -730,7 +734,7 @@ private fun ProductoDestacado(p: PublicacionDto, onAbrir: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = MargenTarjetas)
-            .clickable { onAbrir(p.id) }
+            .clickable(role = Role.Button) { onAbrir(p.id) }
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
             Row {
@@ -752,13 +756,13 @@ private fun ProductoDestacado(p: PublicacionDto, onAbrir: (String) -> Unit) {
                     Text(
                         text = p.titulo,
                         fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-                        color = MkTextoOscuro, maxLines = 2, overflow = TextOverflow.Ellipsis
+                        color = MkTextoOscuro, maxLines = lineasMaximas(2), overflow = TextOverflow.Ellipsis
                     )
                     p.descripcion?.takeIf { it.isNotBlank() }?.let {
                         Text(
                             text = it,
                             fontFamily = JakartaSansFont, fontSize = 13.sp,
-                            color = MkTextoSuave, maxLines = 2, overflow = TextOverflow.Ellipsis
+                            color = MkTextoSuave, maxLines = lineasMaximas(2), overflow = TextOverflow.Ellipsis
                         )
                     }
                     Text(

@@ -1,5 +1,6 @@
 package com.example.crisalida.ui.theme.screens
 
+import com.example.crisalida.ui.theme.lineasMaximas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -125,7 +126,7 @@ private fun TarjetaBorradorDeReto(b: BorradorReto.Guardado, onAbrir: () -> Unit,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(titulo, fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Paleta.titulo, maxLines = 2)
+            Text(titulo, fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Paleta.titulo, maxLines = lineasMaximas(2))
             Text("Reto$recompensa", fontFamily = JakartaSansFont, fontSize = 13.sp, color = Paleta.textoGris)
             Text(
                 "Te quedaste en el paso ${b.paso} de $TOTAL_PASOS_RETO: ${nombreDelPasoReto(b.paso)}",
