@@ -105,7 +105,7 @@ object RadarRepositorio {
         llamarApi { RetrofitCliente.api.radarBloque1() }
 
     suspend fun analizar(actividades: List<String>, tiempo: String, gusta: String, sabe: String): ResultadoApi<Bloque2Response> =
-        llamarApi { RetrofitCliente.api.radarAnalizar(Bloque1Request(actividades, tiempo, gusta, sabe)) }
+        llamarApi(avisarLento = false) { RetrofitCliente.api.radarAnalizar(Bloque1Request(actividades, tiempo, gusta, sabe)) }
 
     suspend fun finalizar(
         actividades: List<String>,
@@ -114,7 +114,7 @@ object RadarRepositorio {
         sabe: String,
         respuestas: List<RespuestaDinamicaDto>
     ): ResultadoApi<PerfilResponse> =
-        llamarApi { RetrofitCliente.api.radarFinalizar(FinalizarRequest(actividades, tiempo, gusta, sabe, respuestas)) }
+        llamarApi(avisarLento = false) { RetrofitCliente.api.radarFinalizar(FinalizarRequest(actividades, tiempo, gusta, sabe, respuestas)) }
 
     /** Una cuenta que ya existe ACEPTA su resultado (tal cual o editado): hasta aquí se guarda en el servidor (8.3). */
     suspend fun aceptar(

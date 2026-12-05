@@ -27,6 +27,7 @@ import com.example.crisalida.data.ROL_VENDEDORA
 import com.example.crisalida.data.ResultadoApi
 import com.example.crisalida.data.SesionActual
 import com.example.crisalida.ui.theme.screens.AvisoPendienteScreen
+import com.example.crisalida.ui.theme.screens.AvisoServidorDespertando
 import com.example.crisalida.ui.theme.screens.AvisoSinConexion
 import com.example.crisalida.ui.theme.screens.VigilanteCola
 import com.example.crisalida.ui.theme.screens.CodigoRecuperacionScreen
@@ -129,7 +130,7 @@ class MainActivity : ComponentActivity() {
                                                 is ResultadoApi.Error -> {
                                                     error = resultado.mensaje
                                                     // 429 = cuenta bloqueada 15 min (aviso largo); otro fallo de credenciales = golpe seco
-                                                    if (resultado.codigoHttp == 429) Haptica.aviso() else if (!resultado.sinConexion) Haptica.error()
+                                                    if (resultado.codigoHttp == 429) Haptica.aviso() else if (!resultado.sinRespuesta) Haptica.error()
                                                 }
                                             }
                                             cargando = false
@@ -334,6 +335,8 @@ class MainActivity : ComponentActivity() {
                     }
                     // aviso discreto de «Sin conexión» encima de cualquier pantalla
                     AvisoSinConexion(navController)
+                    // aviso «Estamos despertando el servidor» si una petición tarda 8 s o más (issue 12.7)
+                    AvisoServidorDespertando()
                 }
             }
         }

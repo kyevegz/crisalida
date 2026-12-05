@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.google.gson.JsonParser
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody
 import retrofit2.Response
@@ -21,6 +22,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 
 /* ================================================================
@@ -221,10 +223,6 @@ interface ApiService {
         @Query("q") busqueda: String?
     ): Response<CatalogoResponse>
 
-    // ajustes del formulario de publicar (tarifa por hora de la sugerencia de precio); va antes que marketplace/{id}
-    @GET("marketplace/configuracion")
-    suspend fun marketplaceConfiguracion(): Response<ConfiguracionMarketplaceResponse>
-
     @GET("marketplace/{id}")
     suspend fun marketplaceDetalle(@Path("id") id: String): Response<PublicacionDto>
 
@@ -363,7 +361,7 @@ object RetrofitCliente {
     const val BASE_URL = "https://crisalidabackend.onrender.com/"   // público: FotoRemota lo usa para armar la dirección de las fotos
     private val cliente = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)   // Neon puede tardar unos segundos si estaba "dormida"
-        .readTimeout(45, TimeUnit.SECONDS)      // el servidor espera hasta 20 s a la IA del radar; este margen evita cortarlo antes
+        .readTimeout(60, TimeUnit.SECONDS)      // Render gratis tarda hasta ~1 min en despertar (issue 12.7); también cubre la IA del radar (hasta 20 s)
         // Este interceptor pega el token en CADA petición, así no hay que repetirlo en ningún lado
         .addInterceptor { cadena ->
             val peticion = cadena.request().newBuilder()
@@ -388,11 +386,41 @@ object RetrofitCliente {
 sealed class ResultadoApi<out T> {
     data class Exito<T>(val datos: T) : ResultadoApi<T>()
     // codigoHttp: el código que respondió el servidor (409, 401...); 0 si no hubo respuesta
-    data class Error(val mensaje: String, val sinConexion: Boolean = false, val codigoHttp: Int = 0) : ResultadoApi<Nothing>()
+    // servidorLento: internet sí hay, pero el servidor no contestó a tiempo (suele estar despertando, issue 12.7)
+    data class Error(
+        val mensaje: String,
+        val sinConexion: Boolean = false,
+        val codigoHttp: Int = 0,
+        val servidorLento: Boolean = false
+    ) : ResultadoApi<Nothing>() {
+        /** No hubo respuesta (sin internet o servidor dormido): lo que se envía puede esperar en la cola y reintentarse. */
+        val sinRespuesta: Boolean get() = sinConexion || servidorLento
+    }
 }
 
-/** Envuelve cualquier llamada: devuelve Exito(datos) o Error("mensaje listo para mostrar"). */
-suspend fun <T> llamarApi(llamada: suspend () -> Response<T>): ResultadoApi<T> {
+/**
+ * Envuelve cualquier llamada: devuelve Exito(datos) o Error("mensaje listo para mostrar").
+ * Mientras espera, [SeguimientoServidor] permite avisar «Estamos despertando el servidor» (12.7); [avisarLento] = false
+ * para llamadas que tardan a propósito. Si Render contesta 502/503 porque está arrancando, se reintenta solo (hasta 3 veces).
+ */
+suspend fun <T> llamarApi(avisarLento: Boolean = true, llamada: suspend () -> Response<T>): ResultadoApi<T> {
+    val seguimiento = if (avisarLento) SeguimientoServidor.empezar() else null
+    try {
+        var reintentos = 0
+        while (true) {
+            val resultado = llamarUnaVez(llamada)
+            if (resultado !is ResultadoApi.Error || !esFallaDeArranque(resultado.codigoHttp)) return resultado
+            val pausa = pausaAntesDeReintentar(reintentos)
+                ?: return ResultadoApi.Error(TEXTO_SERVIDOR_NO_RESPONDIO, codigoHttp = resultado.codigoHttp, servidorLento = true)
+            reintentos++
+            delay(pausa)
+        }
+    } finally {
+        seguimiento?.let { SeguimientoServidor.terminar(it) }
+    }
+}
+
+private suspend fun <T> llamarUnaVez(llamada: suspend () -> Response<T>): ResultadoApi<T> {
     return try {
         val respuesta = llamada()
         val cuerpo = respuesta.body()
@@ -403,6 +431,10 @@ suspend fun <T> llamarApi(llamada: suspend () -> Response<T>): ResultadoApi<T> {
         }
     } catch (e: CancellationException) {
         throw e   // si Android cancela la tarea, no es un error que mostrar
+    } catch (e: SocketTimeoutException) {
+        // con internet: el servidor está despertando o no alcanzó a responder; sin internet se queda el aviso de siempre
+        if (EstadoConexion.enLinea) ResultadoApi.Error(TEXTO_SERVIDOR_NO_RESPONDIO, servidorLento = true)
+        else ResultadoApi.Error("Sin conexión. Revisa tu internet e inténtalo de nuevo.", sinConexion = true)
     } catch (e: IOException) {
         ResultadoApi.Error("Sin conexión. Revisa tu internet e inténtalo de nuevo.", sinConexion = true)
     } catch (e: Exception) {

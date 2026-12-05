@@ -133,7 +133,7 @@ object ColaEnvios {
     ): ResultadoApi<T> {
         val clave = UUID.randomUUID().toString()
         val resultado = llamarApi { llamada(clave) }
-        if (resultado is ResultadoApi.Error && resultado.sinConexion) {
+        if (resultado is ResultadoApi.Error && resultado.sinRespuesta) {
             return if (encolar(tipo, clave, datos, fotos)) ResultadoApi.Exito(alEncolar())
             else ResultadoApi.Error("Sin conexión, y no pudimos guardar tu envío en el teléfono. Inténtalo de nuevo cuando tengas internet.")
         }
