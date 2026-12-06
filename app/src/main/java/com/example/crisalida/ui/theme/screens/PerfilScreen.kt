@@ -264,6 +264,7 @@ fun PerfilScreen(
                 if (SesionActual.esCompradora) {
                     ContenidoPerfilCompradora(onPublicarReto = onPublicarReto)
                 } else {
+                    TarjetaCobros()   // estado de sus cobros con Stripe y botón para activarlos (13.5b); no se ve si los pagos están apagados
                     //tarjeta del nivel
                     Card(
                         shape = RoundedCornerShape(12.dp),
