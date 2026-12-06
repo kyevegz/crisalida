@@ -25,7 +25,7 @@ data class EnlaceCobrosResponse(
     val estado: String = "sin_verificar",
     @SerializedName("puede_recibir_dinero") val puedeRecibirDinero: Boolean = false,
     val enlace: String? = null,
-    @SerializedName("expira_en") val expiraEn: Long? = null
+    @SerializedName("expira_en") val expiraEn: String? = null
 )
 
 /** Traduce el estado del servidor al de la pantalla. Cualquier valor desconocido cuenta como «sin activar» (lo más prudente). */
