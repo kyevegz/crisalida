@@ -1,0 +1,94 @@
+# Reglas de pagos
+
+Estas son las reglas con las que se construirá el cobro dentro de Crisálida (issues 13.x). Por ahora **todo es modo de prueba**: no se cobra ni se mueve dinero real.
+
+Última actualización: 5 de diciembre de 2026.
+
+## Cómo funciona
+
+- La pasarela es **Stripe**, con **Connect** para marketplaces.
+- La compradora le paga a Crisálida y Crisálida le transfiere a la vendedora (en Stripe se llama «cargos separados y transferencias»).
+- El servidor es el único que usa la clave secreta de Stripe. La app solo usa la clave publicable y nunca ve datos de tarjeta.
+- Un pago se considera hecho cuando Stripe lo confirma por *webhook*, no cuando la app dice que terminó.
+
+## Comisión
+
+- Crisálida cobra **8 % sobre el precio**, y lo paga la **compradora**, aparte. La vendedora recibe el **100 % del precio que fijó**.
+- Aplica a productos, servicios y retos, sin monto mínimo.
+- La tarifa de Stripe la paga Crisálida con esa comisión (más IVA, según el documento de modelo de negocio).
+- El porcentaje se guarda como configuración, no escrito en el código.
+
+Ejemplo con un precio de $250 MXN:
+
+| Concepto | Monto |
+|---|---|
+| Precio de la vendedora | $250.00 |
+| Comisión de Crisálida (8 %) | $20.00 |
+| **Total que paga la compradora** | **$270.00** |
+| Tarifa de Stripe con tarjeta nacional (3.6 % + $3.00) | $12.72 |
+| Queda para Crisálida (sin IVA) | $7.28 |
+| Tarifa de Stripe con OXXO (4 % + $3.00) | $13.80 |
+| Queda para Crisálida con OXXO (sin IVA) | $6.20 |
+
+Una compra pequeña deja poco o nada; el modelo de negocio lo compensa con compras grandes y apoyos de organizaciones. Cada disputa con tarjeta (contracargo) cuesta $150 MXN aunque se gane.
+
+## Métodos de pago
+
+| Método | Disponible | Notas |
+|---|---|---|
+| Tarjeta (incluye Google Pay) | Sí | Tarifa de 3.6 % + $3.00 MXN en tarjetas nacionales. |
+| Transferencia bancaria de México (SPEI) | Sí | Mínimo $10 MXN. Se confirma en unos 30 minutos en días hábiles, o hasta 1 día hábil. |
+| OXXO (efectivo) | Sí, solo si el total está entre **$10 y $10,000 MXN** | La ficha vence a los 5 días (se puede cambiar de 1 a 7). Se confirma al siguiente día hábil. |
+| Meses sin intereses | No | Tarifa desde 5 %. |
+| Pago contra entrega | No, por ahora | Stripe no interviene; queda fuera de esta etapa. |
+
+El límite de OXXO se calcula sobre el total que paga la compradora, comisión incluida. Fuera de ese rango, OXXO simplemente no se ofrece.
+
+## Entrega y retención del dinero
+
+- La entrega se da por confirmada **cuando Stripe confirma el pago**.
+- **Vendedoras nuevas** (sus primeras 3 ventas completadas sin reclamos): reciben el dinero **2 días después** de confirmado el pago.
+- **Vendedoras con historial sin reclamos:** reciben el dinero en cuanto el pago está disponible en el saldo de Crisálida.
+- Con OXXO y transferencia, Stripe tarda hasta 4 y 3 días hábiles en liquidar el dinero, así que en esos pagos la espera puede ser mayor.
+- Para recibir dinero, la vendedora debe tener su cuenta verificada en Stripe. Si no la tiene, el pago queda en espera y se le avisa.
+
+## Reembolsos
+
+| Motivo | Plazo | Qué recibe la compradora | Qué pasa con la vendedora y Crisálida |
+|---|---|---|---|
+| Arrepentimiento | Hasta 2 días después del pago confirmado | El precio ($250 en el ejemplo) | Crisálida conserva la comisión de $20. La vendedora devuelve el precio. |
+| La vendedora falló (no entregó, o no se prestó el servicio) | Hasta 7 días | Todo lo que pagó ($270) | La vendedora devuelve el precio y se le descuenta la tarifa de Stripe, para que Crisálida no pierda dinero. |
+| Pago en OXXO | No aplica | Nada | Los pagos en OXXO no se reembolsan, y la app lo avisa antes de pagar. |
+
+- La compradora solicita el reembolso desde su pedido. **Lo aprueba una administradora.**
+- Si la vendedora falló, ella devuelve: se revierte la transferencia o se descuenta de sus pagos siguientes.
+- Stripe no devuelve la tarifa original de un pago reembolsado.
+- Si más adelante se quiere un saldo a favor dentro de la app para pagos en OXXO, se revisa en un issue aparte.
+
+## Retos
+
+- Un reto se cobra cuando quien lo publicó **valida la entrega**, y entonces se transfiere a quien lo hizo. Al publicarlo no se cobra nada.
+- Los retos **no se limitan** a tareas digitales ni cortas.
+- Hoy entregar un reto solo cambia su estado; falta poder adjuntar el trabajo y validarlo (issue 13.11).
+- Los reembolsos de un reto siguen las mismas reglas que una compra (ver Reembolsos).
+
+## Identidad y datos
+
+- Las vendedoras que quieran cobrar verifican su identidad con **Stripe**, con los datos que Stripe pida. Esos datos los guarda Stripe, no Crisálida.
+- En la app siguen usando su seudónimo.
+- De las compradoras se pide lo mínimo (OXXO pide nombre y correo) y no se muestra a otras usuarias.
+- El Aviso de privacidad debe mencionar a Stripe como procesador de pagos antes de cobrar (issue 13.14).
+
+## Pendientes antes de pagos reales
+
+- Definir la persona o empresa responsable ante Stripe.
+- Resolver el IVA: si la comisión de 8 % lo lleva y cómo se factura (lo define una persona contadora).
+- Asesoría sobre guardar dinero de terceras personas hasta la entrega.
+- Confirmar las tarifas de Connect en México y el costo de pagar a cada vendedora.
+- Cambiar a claves de producción.
+
+## Fuentes
+
+- Stripe: [OXXO](https://docs.stripe.com/payments/oxxo.md), [transferencias bancarias de México](https://docs.stripe.com/payments/mx-bank-transfers), [reembolsos y disputas en marketplaces](https://docs.stripe.com/connect/marketplace/tasks/refunds-disputes), [disputas en Connect](https://docs.stripe.com/connect/disputes).
+- Tarifas: página de tarifas de Stripe México, consultada el 5 de diciembre de 2026.
+- Modelo de negocio de Crisálida (documento del equipo).
