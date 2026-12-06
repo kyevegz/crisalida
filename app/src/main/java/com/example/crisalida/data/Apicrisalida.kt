@@ -196,6 +196,13 @@ interface ApiService {
     @GET("radar/resultado")
     suspend fun radarResultado(): Response<ResultadoRadarResponse>
 
+    // ----- Cobros de la vendedora (13.5b): su cuenta de Stripe. Con los pagos apagados el servidor responde 503
+    @GET("pagos/cuenta")
+    suspend fun miCuentaDeCobros(): Response<CuentaCobrosResponse>
+
+    @POST("pagos/cuenta/enlace")
+    suspend fun enlaceDeCobros(): Response<EnlaceCobrosResponse>
+
     // ----- Progreso y perfil
     @GET("progreso/yo")
     suspend fun progresoYo(): Response<ProgresoResponse>
