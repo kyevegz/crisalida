@@ -67,10 +67,10 @@ El límite de OXXO se calcula sobre el total que paga la compradora, comisión i
 
 ## Retos
 
-- El pago de un reto se guarda hasta que quien lo publicó valida la entrega, y entonces se transfiere a quien lo hizo.
-- **Por decidir:** si el reto se cobra al publicarlo o al aceptarlo.
-- **Por decidir:** si los retos se limitan a tareas digitales y cortas. El trabajo físico (por ejemplo, bordar 5 playeras) encaja mejor como servicio del marketplace.
-- Hoy entregar un reto solo cambia su estado; falta poder adjuntar el trabajo (issue 13.11).
+- Un reto se cobra cuando quien lo publicó **valida la entrega**, y entonces se transfiere a quien lo hizo. Al publicarlo no se cobra nada.
+- Los retos **no se limitan** a tareas digitales ni cortas.
+- Hoy entregar un reto solo cambia su estado; falta poder adjuntar el trabajo y validarlo (issue 13.11).
+- Los reembolsos de un reto siguen las mismas reglas que una compra (ver Reembolsos).
 
 ## Identidad y datos
 
