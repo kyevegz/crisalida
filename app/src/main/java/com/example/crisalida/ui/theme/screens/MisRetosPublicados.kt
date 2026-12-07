@@ -50,11 +50,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.crisalida.data.AceptacionPublicadaDto
+import com.example.crisalida.data.EstadoDeCobro
 import com.example.crisalida.data.FotoRemota
 import com.example.crisalida.data.Haptica
 import com.example.crisalida.data.ResultadoApi
 import com.example.crisalida.data.RetoPublicadoDto
 import com.example.crisalida.data.RetosPublicadosRepositorio
+import com.example.crisalida.data.TonoDeCobro
+import com.example.crisalida.data.descripcionBotonAceptar
+import com.example.crisalida.data.descripcionDeCobro
+import com.example.crisalida.data.esRetoConRecompensa
+import com.example.crisalida.data.estadoDeCobro
+import com.example.crisalida.data.estadoDeCobroDelReto
+import com.example.crisalida.data.textoBotonAceptar
 import com.example.crisalida.ui.theme.JakartaSansFont
 import com.example.crisalida.ui.theme.OutfitFont
 import com.example.crisalida.ui.theme.Paleta
@@ -66,6 +74,9 @@ import kotlinx.coroutines.launch
  *   (y también Completado / Cancelado cuando les toca).
  * - Cada reto muestra a quienes lo tomaron y sus entregas. Las entregas ya enviadas tienen Validar y Rechazar.
  * - Validar pide confirmar, da las flores a quien lo hizo y muestra la confirmación.
+ * - Si el reto tiene recompensa (issue 13.13b) el botón dice «Aceptar y pagar»: se muestra el desglose y se paga con el mismo flujo
+ *   de las compras (CobroReto.kt). La entrega se valida cuando el servidor confirma el pago, y el reto muestra si está
+ *   pendiente, pagado o liberado.
  * - Rechazar pide un motivo breve (la vendedora lo ve y puede corregir y volver a entregar).
  * Rutas del servidor: GET /retos/publicados, POST /retos/aceptaciones/{id}/validar y /rechazar (issues 7.3 y 7.4).
  * ================================================================ */
@@ -74,7 +85,13 @@ private val TituloReto: Color get() = Paleta.titulo
 private val Subtitulo: Color get() = Paleta.textoGris
 
 // la entrega sobre la que se está decidiendo
-private data class EntregaElegida(val aceptacionId: String, val seudonimo: String, val tituloReto: String)
+private data class EntregaElegida(
+    val aceptacionId: String,
+    val seudonimo: String,
+    val tituloReto: String,
+    val conRecompensa: Boolean = false,   // validar COBRA: se abre la pantalla de pago en vez de la confirmación sencilla
+    val retomando: Boolean = false        // ya había un cobro empezado: se continúa con ese
+)
 
 // lo que se muestra después de validar
 private data class ValidacionHecha(val seudonimo: String, val tituloReto: String, val flores: Int)
@@ -171,7 +188,12 @@ fun SeccionMisRetosPublicados() {
                 TarjetaMiReto(
                     reto = reto,
                     onVer = { a -> porVer = EntregaElegida(a.aceptacionId, a.seudonimo, reto.titulo) },
-                    onValidar = { a -> porValidar = EntregaElegida(a.aceptacionId, a.seudonimo, reto.titulo) },
+                    onValidar = { a ->
+                        porValidar = EntregaElegida(
+                            a.aceptacionId, a.seudonimo, reto.titulo,
+                            conRecompensa = esRetoConRecompensa(reto.compensacion), retomando = a.cobro == "pendiente"
+                        )
+                    },
                     onRechazar = { a -> porRechazar = EntregaElegida(a.aceptacionId, a.seudonimo, reto.titulo) }
                 )
                 Spacer(modifier = Modifier.height(14.dp))
@@ -184,17 +206,32 @@ fun SeccionMisRetosPublicados() {
     }
 
     porValidar?.let { entrega ->
-        DialogoValidarEntrega(
-            entrega = entrega,
-            onCancelar = { porValidar = null },
-            onValidada = { flores ->
-                porValidar = null
-                aviso = null
-                Haptica.exito()
-                validada = ValidacionHecha(entrega.seudonimo, entrega.tituloReto, flores)
-                carga.recargar()
-            }
-        )
+        if (entrega.conRecompensa) {
+            // con recompensa validar cobra: desglose, método de pago y estado del cobro (13.13b)
+            DialogoCobrarEntrega(
+                aceptacionId = entrega.aceptacionId,
+                seudonimo = entrega.seudonimo,
+                tituloReto = entrega.tituloReto,
+                retomando = entrega.retomando,
+                alCerrar = {
+                    porValidar = null
+                    aviso = null
+                    carga.recargar()          // vuelve a pedir los retos para mostrar si el pago quedó pendiente o pagado
+                }
+            )
+        } else {
+            DialogoValidarEntrega(
+                entrega = entrega,
+                onCancelar = { porValidar = null },
+                onValidada = { flores ->
+                    porValidar = null
+                    aviso = null
+                    Haptica.exito()
+                    validada = ValidacionHecha(entrega.seudonimo, entrega.tituloReto, flores)
+                    carga.recargar()
+                }
+            )
+        }
     }
 
     porRechazar?.let { entrega ->
@@ -286,6 +323,11 @@ private fun TarjetaMiReto(
                         text = formatoPrecio(reto.compensacion) + " MXN",
                         fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Paleta.textoNegro
                     )
+                    // si ya hay un cobro (pendiente, pagado o liberado) se ve desde la tarjeta del reto
+                    estadoDeCobroDelReto(entregas)?.let { cobro ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        EtiquetaDeCobro(cobro)
+                    }
                 }
             }
 
@@ -319,7 +361,7 @@ private fun TarjetaMiReto(
                 )
                 entregas.forEach { entrega ->
                     Spacer(modifier = Modifier.height(8.dp))
-                    FilaEntrega(entrega, onVer = { onVer(entrega) }, onValidar = { onValidar(entrega) }, onRechazar = { onRechazar(entrega) })
+                    FilaEntrega(entrega, reto.compensacion, onVer = { onVer(entrega) }, onValidar = { onValidar(entrega) }, onRechazar = { onRechazar(entrega) })
                 }
             }
         }
@@ -327,7 +369,7 @@ private fun TarjetaMiReto(
 }
 
 @Composable
-private fun FilaEntrega(entrega: AceptacionPublicadaDto, onVer: () -> Unit, onValidar: () -> Unit, onRechazar: () -> Unit) {
+private fun FilaEntrega(entrega: AceptacionPublicadaDto, compensacion: Double, onVer: () -> Unit, onValidar: () -> Unit, onRechazar: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -347,6 +389,11 @@ private fun FilaEntrega(entrega: AceptacionPublicadaDto, onVer: () -> Unit, onVa
                 }
                 Text(situacion, fontFamily = JakartaSansFont, fontSize = 13.sp, lineHeight = 18.sp, color = Subtitulo)
             }
+        }
+        // el estado del pago con su explicación (pendiente, pagado, liberado...)
+        estadoDeCobro(entrega.estado, entrega.cobro)?.let { cobro ->
+            Spacer(modifier = Modifier.height(6.dp))
+            EtiquetaDeCobro(cobro, conExplicacion = true)
         }
         // si ya se le pidieron cambios, se recuerda el motivo
         if (entrega.estado == "aceptado" && entrega.rechazos > 0 && !entrega.motivoRechazo.isNullOrBlank()) {
@@ -381,8 +428,37 @@ private fun FilaEntrega(entrega: AceptacionPublicadaDto, onVer: () -> Unit, onVa
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Paleta.verdeBoton)
-                ) { Text("Validar", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Paleta.blanco) }
+                ) {
+                    Text(
+                        textoBotonAceptar(compensacion, entrega.cobro),
+                        fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Paleta.blanco,
+                        modifier = Modifier.semantics { contentDescription = descripcionBotonAceptar(compensacion, entrega.cobro, entrega.seudonimo) }
+                    )
+                }
             }
+        }
+    }
+}
+
+/** El estado del pago como etiqueta de color y, si hace falta, lo que significa. TalkBack lo lee como una sola frase. */
+@Composable
+private fun EtiquetaDeCobro(cobro: EstadoDeCobro, conExplicacion: Boolean = false) {
+    val (fondo, letra) = when (cobro.tono) {
+        TonoDeCobro.PENDIENTE -> Paleta.amarilloFondo to Paleta.amarilloTexto
+        TonoDeCobro.PROBLEMA -> Paleta.fondoError to Paleta.error
+        TonoDeCobro.PAGADO -> Paleta.verdeSuaveFondo to Paleta.verdeSuaveTexto
+        TonoDeCobro.LIBERADO -> Paleta.etiquetaAzulFondo to Paleta.etiquetaAzulTexto
+    }
+    Column(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = descripcionDeCobro(cobro) }) {
+        Box(modifier = Modifier.clip(CircleShape).background(fondo).padding(horizontal = 10.dp, vertical = 3.dp)) {
+            // la palabra va escrita («Pagado», «Pendiente»): el color solo acompaña
+            Text("Pago: ${cobro.titulo}", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = letra)
+        }
+        if (conExplicacion) {
+            Text(
+                cobro.explicacion, fontFamily = JakartaSansFont, fontSize = 12.sp, lineHeight = 17.sp, color = Subtitulo,
+                modifier = Modifier.padding(top = 3.dp)
+            )
         }
     }
 }

@@ -69,7 +69,10 @@ El límite de OXXO se calcula sobre el total que paga la compradora, comisión i
 
 - Un reto se cobra cuando quien lo publicó **valida la entrega**, y entonces se transfiere a quien lo hizo. Al publicarlo no se cobra nada.
 - Los retos **no se limitan** a tareas digitales ni cortas.
-- Hoy entregar un reto solo cambia su estado; falta poder adjuntar el trabajo y validarlo (issue 13.11).
+- La vendedora entrega su trabajo con un mensaje y/o un archivo (issue 13.11). Quien publicó lo revisa y lo **acepta** o lo **rechaza**.
+- **Aceptar cobra** (issue 13.13): la app muestra el desglose (recompensa, comisión del 8 % y total) y quien publicó paga con tarjeta, Google Pay, OXXO o transferencia. La entrega queda validada, y la vendedora recibe sus flores, cuando Stripe confirma el pago. **Rechazar nunca cobra.**
+- Si el pago falla o vence, la entrega sigue pendiente y quien publicó puede aceptarla de nuevo.
+- En la app el reto muestra si el pago está **pendiente**, **pagado** (en custodia) o **liberado** (ya se transfirió a quien lo hizo).
 - Los reembolsos de un reto siguen las mismas reglas que una compra (ver Reembolsos).
 
 ## Identidad y datos
