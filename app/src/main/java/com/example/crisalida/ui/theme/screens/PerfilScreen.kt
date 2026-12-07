@@ -265,6 +265,7 @@ fun PerfilScreen(
                     ContenidoPerfilCompradora(onPublicarReto = onPublicarReto)
                 } else {
                     TarjetaCobros()   // estado de sus cobros con Stripe y botón para activarlos (13.5b); no se ve si los pagos están apagados
+                    TarjetaReembolsosEnVentas()   // ventas con un reembolso en curso o reciente (13.10b); solo aparece si hay alguna
                     //tarjeta del nivel
                     Card(
                         shape = RoundedCornerShape(12.dp),
@@ -1106,14 +1107,7 @@ private fun ContenidoPerfilCompradora(
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
-        // El proceso de compra todavía no está activo, así que por ahora está vacío
-        Text(
-            text = "Aún no tienes compras. Cuando el proceso de compra esté activo, aquí verás tus pedidos.",
-            fontFamily = JakartaSansFont,
-            fontSize = 14.sp,
-            lineHeight = 19.sp,
-            color = MkSubtitulo
-        )
+        SeccionMisCompras()   // pedidos pagados y su reembolso (13.10b)
     }
 }
 
