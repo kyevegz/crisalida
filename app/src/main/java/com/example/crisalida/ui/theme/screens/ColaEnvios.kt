@@ -1,4 +1,4 @@
-package com.example.crisalida.ui.theme.screens
+package com.example.crisalida.data
 
 import android.content.Context
 import androidx.compose.runtime.getValue

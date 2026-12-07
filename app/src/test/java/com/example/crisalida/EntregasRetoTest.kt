@@ -21,7 +21,7 @@ import com.example.crisalida.data.problemaConArchivo
 import com.example.crisalida.data.puedeEntregar
 import com.example.crisalida.data.resumenDeEntrega
 import com.example.crisalida.data.textoPeso
-import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -30,7 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EntregasRetoTest {
-    private val gson = Gson()
+    private val gson = GsonBuilder().disableHtmlEscaping().create()   // sin esto Gson escribe "=" como \u003d
 
     @Test fun base64CoincideConElEstandar() {
         assertEquals("", aBase64(ByteArray(0)))
