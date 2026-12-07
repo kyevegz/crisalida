@@ -1,4 +1,4 @@
-package com.example.crisalida.data
+package com.example.crisalida.ui.theme.screens
 
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -146,7 +146,7 @@ object ColaEnvios {
                 val c = contexto ?: return@withLock false
                 if (SesionActual.usuariaId.isBlank()) return@withLock false
                 // Una entrega que ya está esperando no se vuelve a guardar (evita enviarla dos veces)
-                if (tipo == TipoEnvio.ENTREGA_RETO && pendientes.any { it.tipo == tipo.name && it.datos == datos }) {
+                if (tipo == TipoEnvio.ENTREGA_RETO && pendientes.any { it.tipo == tipo.name && mismaEntrega(it.datos, datos) }) {
                     return@withLock true
                 }
                 val nombres = mutableListOf<String>()
@@ -225,7 +225,7 @@ object ColaEnvios {
                 TipoEnvio.MONITOREO -> pedir { api.guardarMonitoreo(gson.fromJson(e.datos, MonitoreoRequest::class.java), e.id) }.aSalida()
                 TipoEnvio.REFLEXION -> pedir { api.guardarReflexion(gson.fromJson(e.datos, ReflexionRequest::class.java), e.id) }.aSalida()
                 TipoEnvio.BITACORA -> pedir { api.guardarBitacora(gson.fromJson(e.datos, BitacoraRequest::class.java), e.id) }.aSalida()
-                TipoEnvio.ENTREGA_RETO -> pedir { api.entregarReto(e.datos, e.id) }.aSalida()
+                TipoEnvio.ENTREGA_RETO -> enviarEntrega(c, e)
                 TipoEnvio.PUBLICACION -> enviarPublicacion(c, e)
             }
         } catch (ex: IllegalArgumentException) {
@@ -233,6 +233,19 @@ object ColaEnvios {
         } catch (ex: com.google.gson.JsonParseException) {
             Salida.Rechazado("Este envío está dañado y no se puede enviar.")
         }
+    }
+
+    /** La entrega de un reto (13.11b): su mensaje va en la cola y su archivo, si lo hay, va aparte y cifrado. */
+    private suspend fun enviarEntrega(c: Context, e: EnvioPendiente): Salida {
+        val p = leerEntregaPendiente(e.datos)
+            ?: return Salida.Rechazado("Esta entrega se guardó con una versión anterior de la app. Cancélala y vuelve a entregar con tu mensaje o archivo.")
+        var bytes: ByteArray? = null
+        if (p.archivoNombre != null) {
+            bytes = e.fotos.firstOrNull()?.let { AlmacenamientoCifrado.leerArchivo(c, it) }
+                ?: return Salida.Rechazado("No encontramos el archivo de esta entrega. Cancélala y vuelve a entregar.")
+        }
+        val cuerpo = cuerpoDeEntrega(p.texto, p.archivoNombre, bytes)
+        return pedir { RetrofitCliente.api.entregarReto(p.aceptacionId, cuerpo, e.id) }.aSalida()
     }
 
     private suspend fun enviarPublicacion(c: Context, e0: EnvioPendiente): Salida {

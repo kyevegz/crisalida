@@ -13,6 +13,7 @@ object BorradoLocal {
      */
     fun todo(contexto: Context): Boolean {
         ColaEnvios.alBorrarTodo()
+        EntregasArchivos.borrar(contexto)   // copias temporales de archivos de entregas que se abrieron (13.11b)
         Borradores.porAbrir = null
         return AlmacenamientoCifrado.borrarTodo(contexto)
     }

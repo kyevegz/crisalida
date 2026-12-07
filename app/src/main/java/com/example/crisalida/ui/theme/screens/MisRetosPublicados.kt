@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -112,6 +113,7 @@ fun SeccionMisRetosPublicados() {
 
     var porValidar by remember { mutableStateOf<EntregaElegida?>(null) }
     var porRechazar by remember { mutableStateOf<EntregaElegida?>(null) }
+    var porVer by remember { mutableStateOf<EntregaElegida?>(null) }     // ver el mensaje y el archivo de una entrega (13.11b)
     var validada by remember { mutableStateOf<ValidacionHecha?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
 
@@ -168,12 +170,17 @@ fun SeccionMisRetosPublicados() {
             retos.forEach { reto ->
                 TarjetaMiReto(
                     reto = reto,
+                    onVer = { a -> porVer = EntregaElegida(a.aceptacionId, a.seudonimo, reto.titulo) },
                     onValidar = { a -> porValidar = EntregaElegida(a.aceptacionId, a.seudonimo, reto.titulo) },
                     onRechazar = { a -> porRechazar = EntregaElegida(a.aceptacionId, a.seudonimo, reto.titulo) }
                 )
                 Spacer(modifier = Modifier.height(14.dp))
             }
         }
+    }
+
+    porVer?.let { entrega ->
+        DialogoVerEntrega(entrega.aceptacionId, entrega.seudonimo, entrega.tituloReto, onCerrar = { porVer = null })
     }
 
     porValidar?.let { entrega ->
@@ -232,6 +239,7 @@ fun SeccionMisRetosPublicados() {
 @Composable
 private fun TarjetaMiReto(
     reto: RetoPublicadoDto,
+    onVer: (AceptacionPublicadaDto) -> Unit,
     onValidar: (AceptacionPublicadaDto) -> Unit,
     onRechazar: (AceptacionPublicadaDto) -> Unit
 ) {
@@ -311,7 +319,7 @@ private fun TarjetaMiReto(
                 )
                 entregas.forEach { entrega ->
                     Spacer(modifier = Modifier.height(8.dp))
-                    FilaEntrega(entrega, onValidar = { onValidar(entrega) }, onRechazar = { onRechazar(entrega) })
+                    FilaEntrega(entrega, onVer = { onVer(entrega) }, onValidar = { onValidar(entrega) }, onRechazar = { onRechazar(entrega) })
                 }
             }
         }
@@ -319,7 +327,7 @@ private fun TarjetaMiReto(
 }
 
 @Composable
-private fun FilaEntrega(entrega: AceptacionPublicadaDto, onValidar: () -> Unit, onRechazar: () -> Unit) {
+private fun FilaEntrega(entrega: AceptacionPublicadaDto, onVer: () -> Unit, onValidar: () -> Unit, onRechazar: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -350,6 +358,17 @@ private fun FilaEntrega(entrega: AceptacionPublicadaDto, onValidar: () -> Unit, 
         }
         if (entrega.estado == "entregado") {
             Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onVer,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    "Ver entrega", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Paleta.titulo,
+                    modifier = Modifier.semantics { contentDescription = "Ver la entrega de ${entrega.seudonimo}" }
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = onRechazar,

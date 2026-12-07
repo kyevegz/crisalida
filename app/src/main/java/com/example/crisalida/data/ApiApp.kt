@@ -321,12 +321,6 @@ object RetosRepositorio {
 
     suspend fun aceptar(retoId: String): ResultadoApi<AceptacionResponse> = llamarApi { RetrofitCliente.api.aceptarReto(retoId) }
 
-    /** Sin conexión, la entrega queda en la cola de envíos y devuelve estado = ColaEnvios.ESTADO_EN_COLA. */
-    suspend fun entregar(aceptacionId: String): ResultadoApi<EstadoResponse> =
-        ColaEnvios.enviar(TipoEnvio.ENTREGA_RETO, aceptacionId, alEncolar = { EstadoResponse(ColaEnvios.ESTADO_EN_COLA) }) { clave ->
-            RetrofitCliente.api.entregarReto(aceptacionId, clave)
-        }
-
     suspend fun abandonar(aceptacionId: String): ResultadoApi<EstadoResponse> = llamarApi { RetrofitCliente.api.abandonarReto(aceptacionId) }
 }
 
