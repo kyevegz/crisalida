@@ -220,6 +220,16 @@ interface ApiService {
     @POST("pagos/compras/{id}/cancelar")
     suspend fun cancelarCompra(@Path("id") pedidoId: String): Response<CompraCanceladaResponse>
 
+    // ----- Reembolsos (13.10b)
+    @GET("pagos/compras")
+    suspend fun misCompras(): Response<MisComprasResponse>
+
+    @POST("pagos/compras/{id}/reembolso")
+    suspend fun pedirReembolso(@Path("id") pedidoId: String, @Body datos: SolicitudReembolsoRequest): Response<SolicitudReembolsoResponse>
+
+    @GET("pagos/ventas/reembolsos")
+    suspend fun ventasConReembolso(): Response<VentasConReembolsoResponse>
+
     // ----- Progreso y perfil
     @GET("progreso/yo")
     suspend fun progresoYo(): Response<ProgresoResponse>
