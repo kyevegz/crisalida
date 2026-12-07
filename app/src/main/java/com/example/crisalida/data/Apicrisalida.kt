@@ -154,8 +154,16 @@ interface ApiService {
     @GET("retos/publicados")
     suspend fun misRetosPublicados(): Response<MisRetosPublicadosResponse>
 
+    // con recompensa (13.13b) la Idempotency-Key es OBLIGATORIA: con la misma clave un reintento no cobra dos veces
     @POST("retos/aceptaciones/{id}/validar")
-    suspend fun validarEntrega(@Path("id") id: String): Response<ValidacionEntregaResponse>
+    suspend fun validarEntrega(
+        @Path("id") id: String,
+        @Header("Idempotency-Key") clave: String,
+        @Body datos: CobroRetoRequest
+    ): Response<ValidacionEntregaResponse>
+
+    @GET("retos/aceptaciones/{id}/desglose")
+    suspend fun desgloseDeEntrega(@Path("id") id: String): Response<DesgloseResponse>
 
     @POST("retos/aceptaciones/{id}/rechazar")
     suspend fun rechazarEntrega(@Path("id") id: String, @Body datos: RechazoEntregaRequest): Response<RechazoEntregaResponse>
