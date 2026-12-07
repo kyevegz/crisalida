@@ -70,20 +70,11 @@ fun ProductoDetalleScreen(
     }
 
     if (dialogoCompra) {
-        AlertDialog(
-            onDismissRequest = { dialogoCompra = false },
-            title = { Text("Compra en construcción", fontFamily = OutfitFont, fontWeight = FontWeight.Bold) },
-            text = {
-                Text(
-                    "El proceso de compra (pago en custodia y entrega) todavía no está activo en esta versión. " +
-                            "Cuando lo esté, todo el contacto será dentro de la app, sin compartir teléfonos ni direcciones.",
-                    fontFamily = JakartaSansFont,
-                    modifier = Modifier.verticalScroll(rememberScrollState())
-                )
-            },
-            confirmButton = { TextButton(onClick = { dialogoCompra = false }) { Text("Entendido", color = ColorTextoEnlace) } },
-            containerColor = Paleta.superficie
-        )
+        val publicacion = (carga.estado as? Carga.Lista)?.datos
+        if (publicacion != null) {
+            // 13.7b: desglose (precio, comisión, total) y hoja de pago de Stripe; el resultado lo confirma el servidor
+            HojaCompra(publicacionId = publicacion.id, titulo = publicacion.titulo, onCerrar = { dialogoCompra = false })
+        } else dialogoCompra = false
     }
 }
 

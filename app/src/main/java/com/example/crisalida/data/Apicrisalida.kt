@@ -203,6 +203,23 @@ interface ApiService {
     @POST("pagos/cuenta/enlace")
     suspend fun enlaceDeCobros(): Response<EnlaceCobrosResponse>
 
+    // ----- Compra con tarjeta (13.7b). Con los pagos apagados el servidor responde 503
+    @GET("pagos/config")
+    suspend fun configPagos(): Response<ConfigPagosResponse>
+
+    @GET("pagos/desglose/{id}")
+    suspend fun desglosePago(@Path("id") publicacionId: String): Response<DesgloseResponse>
+
+    // el Idempotency-Key es OBLIGATORIO: con la misma clave un reintento no cobra dos veces
+    @POST("pagos/compras")
+    suspend fun comprar(@Body datos: CompraRequest, @Header("Idempotency-Key") clave: String): Response<CompraResponse>
+
+    @GET("pagos/compras/{id}")
+    suspend fun estadoDeCompra(@Path("id") pedidoId: String): Response<EstadoCompraResponse>
+
+    @POST("pagos/compras/{id}/cancelar")
+    suspend fun cancelarCompra(@Path("id") pedidoId: String): Response<CompraCanceladaResponse>
+
     // ----- Progreso y perfil
     @GET("progreso/yo")
     suspend fun progresoYo(): Response<ProgresoResponse>
