@@ -51,6 +51,8 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp)
+    // pagos: hoja de pago de Stripe (tarjeta y Google Pay). La app solo usa la clave publicable
+    implementation(libs.stripe.android)
     // cola de envíos pendientes (se envían al volver el internet)
     implementation(libs.androidx.work.runtime.ktx)
 
