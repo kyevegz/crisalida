@@ -19,19 +19,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.example.crisalida.data.AlAbrir
 import com.example.crisalida.data.CONSULTAS_DE_CONFIRMACION
+import com.example.crisalida.data.ComprasPendientes
 import com.example.crisalida.data.ComprasRepositorio
 import com.example.crisalida.data.CompraResponse
 import com.example.crisalida.data.ConfigPagosResponse
 import com.example.crisalida.data.DesgloseResponse
 import com.example.crisalida.data.ESPERA_ENTRE_CONSULTAS_MS
+import com.example.crisalida.data.EstadoCompraResponse
+import com.example.crisalida.data.INTERVALO_REVISION_FICHA_MS
+import com.example.crisalida.data.InstruccionesPago
+import com.example.crisalida.data.MetodoPago
 import com.example.crisalida.data.ResultadoApi
 import com.example.crisalida.data.ResultadoPedido
 import com.example.crisalida.data.claveParaReintentar
+import com.example.crisalida.data.decidirAlAbrir
+import com.example.crisalida.data.fichaCompleta
 import com.example.crisalida.data.formatearPesos
 import com.example.crisalida.data.interpretarPedido
+import com.example.crisalida.data.metodoDe
+import com.example.crisalida.data.metodosOfrecidos
 import com.example.crisalida.data.nuevaClaveDeCompra
 import com.example.crisalida.data.pesosParaVoz
+import com.example.crisalida.data.puedePagar
+import com.example.crisalida.data.textoEstadoPedido
 import com.example.crisalida.data.textoPorcentaje
 import com.example.crisalida.ui.theme.*
 import com.stripe.android.PaymentConfiguration
@@ -41,18 +53,31 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /* ================================================================
- * Hoja de compra (issue 13.7b): precio, comisión y total SIEMPRE a la vista, y la hoja de pago de Stripe (tarjeta y Google Pay).
- * - La app solo usa la clave publicable. Los datos de tarjeta los captura Stripe; esta pantalla nunca los ve.
- * - El éxito se muestra cuando el SERVIDOR confirma el pago (por el webhook de Stripe), no cuando la hoja de pago se cierra.
+ * Hoja de compra (issues 13.7b y 13.8b): precio, comisión y total SIEMPRE a la vista, y tres formas de pagar:
+ *  - Tarjeta o Google Pay: la hoja de pago de Stripe.
+ *  - OXXO o transferencia: la app muestra la ficha y el pedido queda «pendiente de pago» hasta que el servidor lo confirma.
+ * Solo se ofrecen los métodos que el servidor permite para ese monto.
+ * - La app solo usa la clave publicable y nunca ve datos de tarjeta.
+ * - El éxito se muestra cuando el SERVIDOR confirma el pago (webhook de Stripe), no cuando se cierra una pantalla.
  * - Si el pago falla o se cancela se explica y se puede reintentar; la clave de idempotencia evita cobrar dos veces.
  * ================================================================ */
 
 private sealed interface PasoCompra {
     data object Preparando : PasoCompra                               // consultando el desglose y la configuración
-    data class Resumen(val desglose: DesgloseResponse, val config: ConfigPagosResponse) : PasoCompra
+    data class Resumen(val desglose: DesgloseResponse, val config: ConfigPagosResponse, val aviso: String? = null) : PasoCompra
     data object Creando : PasoCompra                                  // creando el pedido en el servidor
-    data object EnHojaDePago : PasoCompra                             // Stripe tiene la pantalla
-    data object Confirmando : PasoCompra                              // esperando que el servidor confirme
+    data object EnHojaDePago : PasoCompra                             // Stripe tiene la pantalla (tarjeta)
+    data object Confirmando : PasoCompra                              // esperando que el servidor confirme (tarjeta)
+    /** OXXO o transferencia: hay ficha y el pedido espera el pago. `estadoTexto` es el que confirmó el servidor. */
+    data class Pendiente(
+        val pedidoId: String,
+        val metodo: MetodoPago,
+        val totalCentavos: Int,
+        val instrucciones: InstruccionesPago?,
+        val venceEn: String?,
+        val revisando: Boolean = false,
+        val aviso: String? = null
+    ) : PasoCompra
     data object Pagado : PasoCompra
     data class SinConfirmar(val aviso: String) : PasoCompra           // el servidor aún no confirma: no se dice «pagado»
     data class ConProblema(val titulo: String, val explicacion: String, val puedeReintentar: Boolean) : PasoCompra
@@ -73,6 +98,17 @@ fun HojaCompra(
     var pedidoId by rememberSaveable { mutableStateOf<String?>(null) }
     var datosPago by remember { mutableStateOf<Pair<DesgloseResponse, ConfigPagosResponse>?>(null) }
 
+    // lo que eligió y escribió (13.8b). Nombre y correo solo se usan con OXXO y no se guardan en el teléfono
+    var metodoElegido by rememberSaveable { mutableStateOf(MetodoPago.TARJETA.clave) }
+    var nombre by rememberSaveable { mutableStateOf("") }
+    var correo by rememberSaveable { mutableStateOf("") }
+    var aceptoSinReembolso by rememberSaveable { mutableStateOf(false) }
+
+    fun pendienteDe(e: EstadoCompraResponse) = PasoCompra.Pendiente(
+        pedidoId = e.pedidoId, metodo = metodoDe(e.metodo) ?: MetodoPago.OXXO, totalCentavos = e.totalCentavos,
+        instrucciones = e.instrucciones, venceEn = e.venceEn
+    )
+
     suspend fun preparar() {
         paso = PasoCompra.Preparando
         val config = ComprasRepositorio.config()
@@ -82,10 +118,42 @@ fun HojaCompra(
         val c = (config as ResultadoApi.Exito).datos
         val d = (desglose as ResultadoApi.Exito).datos
         datosPago = d to c
-        paso = PasoCompra.Resumen(d, c)
+
+        val metodos = metodosOfrecidos(d.metodos)
+        if (metodos.isEmpty()) {
+            paso = PasoCompra.ConProblema(
+                "Este pago no está disponible",
+                "El total de este artículo es menor al mínimo para pagar dentro de la app ($10.00).",
+                puedeReintentar = false
+            )
+            return
+        }
+        if (metodoDe(metodoElegido) !in metodos) metodoElegido = metodos.first().clave
+
+        // ¿ya había una ficha de OXXO o de transferencia pendiente para este artículo? Se vuelve a mostrar en vez de crear otra
+        var aviso: String? = null
+        val guardado = ComprasPendientes.leer(contexto, publicacionId)
+        if (guardado != null) {
+            when (val r = ComprasRepositorio.estado(guardado)) {
+                is ResultadoApi.Error ->
+                    if (r.codigoHttp == 404) ComprasPendientes.borrar(contexto, publicacionId)
+                    else { paso = problemaDe(r, "No pudimos revisar tu pago pendiente"); return }
+                is ResultadoApi.Exito -> when (decidirAlAbrir(r.datos)) {
+                    AlAbrir.MOSTRAR_PENDIENTE -> { pedidoId = guardado; paso = pendienteDe(r.datos); return }
+                    AlAbrir.YA_PAGADO -> { ComprasPendientes.borrar(contexto, publicacionId); paso = PasoCompra.Pagado; return }
+                    AlAbrir.FICHA_VENCIDA -> {
+                        ComprasPendientes.borrar(contexto, publicacionId)
+                        clave = nuevaClaveDeCompra()
+                        aviso = "Tu ficha anterior venció y no se te cobró. Puedes generar otra."
+                    }
+                    AlAbrir.EMPEZAR -> ComprasPendientes.borrar(contexto, publicacionId)
+                }
+            }
+        }
+        paso = PasoCompra.Resumen(d, c, aviso)
     }
 
-    // le pregunta al servidor (no a Stripe) si ya confirmó el pago
+    // le pregunta al servidor (no a Stripe) si ya confirmó el pago de una compra con tarjeta
     suspend fun confirmarConElServidor(id: String) {
         paso = PasoCompra.Confirmando
         repeat(CONSULTAS_DE_CONFIRMACION) {
@@ -102,7 +170,7 @@ fun HojaCompra(
                         )
                         return
                     }
-                    ResultadoPedido.CANCELADO -> {
+                    ResultadoPedido.CANCELADO, ResultadoPedido.VENCIDO -> {
                         clave = claveParaReintentar(clave, ResultadoPedido.CANCELADO)
                         paso = PasoCompra.ConProblema(
                             "La compra se canceló",
@@ -120,6 +188,44 @@ fun HojaCompra(
             "Todavía no recibimos la confirmación de tu pago. Si ya te llegó el cargo, no pagues otra vez: " +
                     "toca «Revisar de nuevo» en unos segundos."
         )
+    }
+
+    // OXXO o transferencia: pregunta al servidor cómo va el pedido. `manual` = la compradora tocó el botón
+    suspend fun revisarPendiente(actual: PasoCompra.Pendiente, manual: Boolean) {
+        fun sigueAbierta() = (paso as? PasoCompra.Pendiente)?.pedidoId == actual.pedidoId
+        if (manual) paso = actual.copy(revisando = true, aviso = null)
+        val r = ComprasRepositorio.estado(actual.pedidoId)
+        if (!sigueAbierta()) return                      // mientras tanto cerró o cambió de pantalla
+        when (r) {
+            is ResultadoApi.Error ->
+                paso = actual.copy(revisando = false, aviso = if (manual) "No pudimos revisar ahora. Inténtalo de nuevo en unos segundos." else actual.aviso)
+            is ResultadoApi.Exito -> when (interpretarPedido(r.datos.estado, r.datos.pagado)) {
+                ResultadoPedido.PAGADO -> { ComprasPendientes.borrar(contexto, publicacionId); paso = PasoCompra.Pagado }
+                ResultadoPedido.VENCIDO -> {
+                    ComprasPendientes.borrar(contexto, publicacionId)
+                    clave = nuevaClaveDeCompra()
+                    paso = PasoCompra.ConProblema(
+                        "La ficha venció",
+                        "No se recibió el pago a tiempo y no se te cobró. Si todavía quieres este artículo, puedes generar otra ficha.",
+                        puedeReintentar = true
+                    )
+                }
+                ResultadoPedido.RECHAZADO, ResultadoPedido.CANCELADO -> {
+                    ComprasPendientes.borrar(contexto, publicacionId)
+                    clave = nuevaClaveDeCompra()
+                    paso = PasoCompra.ConProblema(
+                        "Este pedido ya no está activo",
+                        "No se te cobró. Si todavía quieres este artículo, puedes empezar de nuevo.",
+                        puedeReintentar = true
+                    )
+                }
+                ResultadoPedido.ESPERANDO -> paso = actual.copy(
+                    revisando = false, aviso = null,
+                    instrucciones = r.datos.instrucciones?.takeIf { fichaCompleta(it) } ?: actual.instrucciones,
+                    venceEn = r.datos.venceEn ?: actual.venceEn
+                )
+            }
+        }
     }
 
     // qué pasó con la hoja de pago de Stripe. «Completed» NO significa pagado: solo avisa que hay que preguntarle al servidor
@@ -152,14 +258,42 @@ fun HojaCompra(
 
     LaunchedEffect(publicacionId) { if (datosPago == null) preparar() }
 
-    fun pagar(config: ConfigPagosResponse) {
+    // mientras haya una ficha abierta se le pregunta al servidor cada tanto; solo él puede decir que ya se pagó
+    val pedidoPendiente = (paso as? PasoCompra.Pendiente)?.pedidoId
+    LaunchedEffect(pedidoPendiente) {
+        if (pedidoPendiente != null) {
+            while (true) {
+                delay(INTERVALO_REVISION_FICHA_MS)
+                (paso as? PasoCompra.Pendiente)?.let { revisarPendiente(it, manual = false) }
+            }
+        }
+    }
+
+    fun pagar(config: ConfigPagosResponse, metodo: MetodoPago) {
         alcance.launch {
             paso = PasoCompra.Creando
-            when (val r = ComprasRepositorio.comprar(publicacionId, clave)) {
+            when (val r = ComprasRepositorio.comprar(publicacionId, clave, metodo, nombre, correo)) {
                 is ResultadoApi.Error -> paso = problemaDe(r, "No pudimos iniciar el pago")
                 is ResultadoApi.Exito -> {
                     val compra: CompraResponse = r.datos
                     pedidoId = compra.pedidoId
+                    if (metodo.esDiferido) {
+                        if (!fichaCompleta(compra.instrucciones)) {
+                            paso = PasoCompra.ConProblema(
+                                "No pudimos generar tu ficha",
+                                "Inténtalo de nuevo en unos minutos. No se te cobró.",
+                                puedeReintentar = true
+                            )
+                            return@launch
+                        }
+                        // se recuerda el pedido (solo su id) para volver a mostrar la ficha si cierra esta pantalla
+                        ComprasPendientes.guardar(contexto, publicacionId, compra.pedidoId)
+                        paso = PasoCompra.Pendiente(
+                            pedidoId = compra.pedidoId, metodo = metodo, totalCentavos = compra.totalCentavos,
+                            instrucciones = compra.instrucciones, venceEn = compra.venceEn ?: compra.instrucciones?.venceEn
+                        )
+                        return@launch
+                    }
                     // SOLO la clave publicable: la secreta vive únicamente en el servidor
                     PaymentConfiguration.init(contexto.applicationContext, config.clavePublicable)
                     val ajustes = PaymentSheet.Configuration.Builder("Crisálida")
@@ -187,10 +321,11 @@ fun HojaCompra(
         containerColor = Paleta.superficie,
         title = {
             Text(
-                when (paso) {
+                when (val p = paso) {
                     is PasoCompra.Pagado -> "¡Pago confirmado!"
-                    is PasoCompra.ConProblema -> (paso as PasoCompra.ConProblema).titulo
+                    is PasoCompra.ConProblema -> p.titulo
                     is PasoCompra.SinConfirmar -> "Seguimos esperando"
+                    is PasoCompra.Pendiente -> if (p.metodo == MetodoPago.OXXO) "Tu ficha de OXXO" else "Datos para tu transferencia"
                     else -> "Pagar"
                 },
                 fontFamily = OutfitFont, fontWeight = FontWeight.Bold,
@@ -201,23 +336,54 @@ fun HojaCompra(
             Column(Modifier.verticalScroll(rememberScrollState())) {       // se desplaza con texto grande
                 when (val p = paso) {
                     is PasoCompra.Preparando -> Cargando("Preparando tu pago…")
-                    is PasoCompra.Creando -> Cargando("Creando tu pedido…")
+                    is PasoCompra.Creando -> Cargando(if (metodoElegido == MetodoPago.TARJETA.clave) "Creando tu pedido…" else "Generando tu ficha…")
                     is PasoCompra.EnHojaDePago -> Cargando("Esperando la hoja de pago…")
                     is PasoCompra.Confirmando -> Cargando("Confirmando tu pago con el servidor…")
                     is PasoCompra.Resumen -> {
+                        val metodos = metodosOfrecidos(p.desglose.metodos)
+                        val elegido = metodoDe(metodoElegido) ?: metodos.first()
                         Texto(titulo, negrita = true)
+                        if (p.aviso != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Texto(p.aviso, chico = true, vivo = true)
+                        }
                         Spacer(Modifier.height(12.dp))
                         FilaDesglose("Precio", p.desglose.precioCentavos)
                         FilaDesglose("Comisión de Crisálida (${textoPorcentaje(p.desglose.comisionPorcentaje)})", p.desglose.comisionCentavos)
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
                         FilaDesglose("Total", p.desglose.totalCentavos, destacada = true)
                         Spacer(Modifier.height(12.dp))
-                        Texto("Puedes pagar con tarjeta o con Google Pay. Los datos de tu tarjeta los recibe Stripe; Crisálida nunca los ve.", chico = true)
+                        SelectorDeMetodo(metodos, elegido) { metodoElegido = it.clave }
+                        Spacer(Modifier.height(10.dp))
+                        when (elegido) {
+                            MetodoPago.OXXO -> FormularioOxxo(
+                                nombre, { nombre = it }, correo, { correo = it }, aceptoSinReembolso, { aceptoSinReembolso = it }
+                            )
+                            MetodoPago.TARJETA -> Texto(
+                                "Los datos de tu tarjeta los recibe Stripe; Crisálida nunca los ve.", chico = true
+                            )
+                            MetodoPago.TRANSFERENCIA -> Texto(
+                                "Te daremos una CLABE y una referencia para que transfieras desde tu banco por el monto exacto.", chico = true
+                            )
+                        }
                         if (p.config.modo == "prueba") {
                             Spacer(Modifier.height(8.dp))
                             Texto("Modo de prueba: no se hace ningún cobro real.", chico = true)
                         }
+                        if (!puedePagar(elegido, nombre, correo, aceptoSinReembolso)) {
+                            Spacer(Modifier.height(8.dp))
+                            Texto("Para continuar con OXXO escribe tu nombre y tu correo, y acepta el aviso.", chico = true, vivo = true)
+                        }
                     }
+                    is PasoCompra.Pendiente -> FichaDePago(
+                        metodo = p.metodo,
+                        totalCentavos = p.totalCentavos,
+                        instrucciones = p.instrucciones,
+                        venceEn = p.venceEn,
+                        estadoTexto = textoEstadoPedido(ResultadoPedido.ESPERANDO),
+                        aviso = p.aviso,
+                        revisando = p.revisando
+                    )
                     is PasoCompra.Pagado -> {
                         Texto(
                             "Tu pago se confirmó. El dinero queda en custodia hasta que recibas tu compra. " +
@@ -232,19 +398,33 @@ fun HojaCompra(
         },
         confirmButton = {
             when (val p = paso) {
-                is PasoCompra.Resumen -> Boton("Pagar ${formatearPesos(p.desglose.totalCentavos)}", descripcion = "Pagar ${pesosParaVoz(p.desglose.totalCentavos)}") { pagar(p.config) }
+                is PasoCompra.Resumen -> {
+                    val elegido = metodoDe(metodoElegido) ?: MetodoPago.TARJETA
+                    val total = p.desglose.totalCentavos
+                    val texto = when (elegido) {
+                        MetodoPago.TARJETA -> "Pagar ${formatearPesos(total)}"
+                        MetodoPago.OXXO -> "Generar ficha de OXXO"
+                        MetodoPago.TRANSFERENCIA -> "Ver datos de transferencia"
+                    }
+                    val voz = when (elegido) {
+                        MetodoPago.TARJETA -> "Pagar ${pesosParaVoz(total)}"
+                        else -> "$texto, por ${pesosParaVoz(total)}"
+                    }
+                    Boton(texto, descripcion = voz, habilitado = puedePagar(elegido, nombre, correo, aceptoSinReembolso)) { pagar(p.config, elegido) }
+                }
+                is PasoCompra.Pendiente -> Boton("Ver si ya se confirmó", habilitado = !p.revisando) {
+                    alcance.launch { revisarPendiente(p, manual = true) }
+                }
                 is PasoCompra.Pagado -> Boton("Listo") { onCerrar() }
                 is PasoCompra.SinConfirmar -> Boton("Revisar de nuevo") { pedidoId?.let { id -> alcance.launch { confirmarConElServidor(id) } } }
-                is PasoCompra.ConProblema -> if (p.puedeReintentar) Boton("Intentar de nuevo") {
-                    val d = datosPago
-                    if (d != null) { paso = PasoCompra.Resumen(d.first, d.second) } else alcance.launch { preparar() }
-                } else Boton("Cerrar") { onCerrar() }
+                is PasoCompra.ConProblema -> if (p.puedeReintentar) Boton("Intentar de nuevo") { alcance.launch { preparar() } }
+                else Boton("Cerrar") { onCerrar() }
                 else -> Unit
             }
         },
         dismissButton = {
             when (paso) {
-                is PasoCompra.Resumen, is PasoCompra.ConProblema, is PasoCompra.SinConfirmar ->
+                is PasoCompra.Resumen, is PasoCompra.ConProblema, is PasoCompra.SinConfirmar, is PasoCompra.Pendiente ->
                     TextButton(onClick = onCerrar, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text("Cerrar", color = ColorTextoEnlace, fontFamily = JakartaSansFont)
                     }
@@ -305,9 +485,10 @@ private fun FilaDesglose(nombre: String, centavos: Int, destacada: Boolean = fal
 }
 
 @Composable
-private fun Boton(texto: String, descripcion: String? = null, alTocar: () -> Unit) {
+private fun Boton(texto: String, descripcion: String? = null, habilitado: Boolean = true, alTocar: () -> Unit) {
     Button(
         onClick = alTocar,
+        enabled = habilitado,
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Paleta.verdeBoton),
         modifier = Modifier.heightIn(min = 48.dp).then(
