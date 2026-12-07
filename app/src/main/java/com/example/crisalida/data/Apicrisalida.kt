@@ -300,8 +300,19 @@ interface ApiService {
     @POST("retos/{id}/aceptar")
     suspend fun aceptarReto(@Path("id") retoId: String): Response<AceptacionResponse>
 
+    // 13.11b: la entrega lleva un texto y/o un archivo (base64); ver la entrega y bajar su archivo piden sesión
     @POST("retos/aceptaciones/{id}/entregar")
-    suspend fun entregarReto(@Path("id") aceptacionId: String, @Header("Idempotency-Key") clave: String?): Response<EstadoResponse>
+    suspend fun entregarReto(
+        @Path("id") aceptacionId: String,
+        @Body datos: EntregaRetoRequest,
+        @Header("Idempotency-Key") clave: String?
+    ): Response<EstadoResponse>
+
+    @GET("retos/aceptaciones/{id}/entrega")
+    suspend fun verEntrega(@Path("id") aceptacionId: String): Response<VerEntregaResponse>
+
+    @GET("retos/aceptaciones/{id}/entrega/archivo")
+    suspend fun bajarArchivoEntrega(@Path("id") aceptacionId: String): Response<okhttp3.ResponseBody>
 
     @POST("retos/aceptaciones/{id}/abandonar")
     suspend fun abandonarReto(@Path("id") aceptacionId: String): Response<EstadoResponse>

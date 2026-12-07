@@ -26,7 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import com.example.crisalida.data.AVISO_ENTREGA_EN_COLA
+import com.example.crisalida.data.AVISO_ENTREGA_LISTA
 import com.example.crisalida.data.ColaEnvios
+import com.example.crisalida.data.Haptica
 import com.example.crisalida.data.EstadoResponse
 import com.example.crisalida.data.FotoRemota
 import androidx.compose.ui.text.font.FontWeight
@@ -113,6 +116,7 @@ fun RetosScreen(
     var seleccion by remember { mutableIntStateOf(0) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var ocupado by remember { mutableStateOf(false) }
+    var paraEntregar by remember { mutableStateOf<RetoUi?>(null) }      // abre la hoja «Entregar mi trabajo» (13.11b)
 
     // Categorías de la bd
     val categoriasCarga = rememberCarga { MarketplaceRepositorio.categorias("reto") }
@@ -281,11 +285,8 @@ fun RetosScreen(
                 } else when (reto.estado) {
                     "aceptado" -> RetoCard(
                         reto = reto, modifier = modificador, onAbrir = { onAbrirDetalle(reto.retoId) },
-                        textoBoton = "Marcar como entregado", habilitado = !ocupado,
-                        onAceptar = {
-                            ejecutar({ RetosRepositorio.entregar(reto.aceptacionId.orEmpty()) },
-                                "¡Entregado! Cuando quien publicó el reto lo valide, recibirás tus flores.")
-                        },
+                        textoBoton = "Entregar mi trabajo", habilitado = !ocupado,
+                        onAceptar = { paraEntregar = reto },
                         textoSecundario = "Soltar este reto",
                         onSecundario = {
                             ejecutar({ RetosRepositorio.abandonar(reto.aceptacionId.orEmpty()) },
@@ -297,6 +298,21 @@ fun RetosScreen(
                 }
             }
         }
+    }
+
+    paraEntregar?.let { reto ->
+        DialogoEntregarReto(
+            aceptacionId = reto.aceptacionId.orEmpty(),
+            tituloReto = reto.titulo,
+            onCerrar = { paraEntregar = null },
+            onEntregada = { enCola ->
+                paraEntregar = null
+                Haptica.exito()
+                aviso = if (enCola) AVISO_ENTREGA_EN_COLA else AVISO_ENTREGA_LISTA
+                version++
+                ProgresoRepositorio.avisarCambio()
+            }
+        )
     }
 
     aviso?.let { texto ->
@@ -525,7 +541,7 @@ private fun RetoCardPreview() {
                 duracion = "45 min. aprox", imagenRuta = null
             ),
             modifier = Modifier.padding(start = MargenIzq, end = MargenDer, top = 16.dp),
-            textoBoton = "Marcar como entregado",
+            textoBoton = "Entregar mi trabajo",
             textoSecundario = "Soltar este reto"
         )
     }

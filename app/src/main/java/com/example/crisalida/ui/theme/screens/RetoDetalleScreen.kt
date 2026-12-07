@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.crisalida.data.AVISO_ENTREGA_EN_COLA
+import com.example.crisalida.data.AVISO_ENTREGA_LISTA
 import com.example.crisalida.data.ColaEnvios
 import com.example.crisalida.data.EstadoResponse
 import com.example.crisalida.data.FotoRemota
@@ -55,6 +57,7 @@ fun RetoDetalleScreen(
     val carga = rememberCarga(retoId, version) { RetosRepositorio.detalle(retoId) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var ocupado by remember { mutableStateOf(false) }
+    var paraEntregar by remember { mutableStateOf<RetoDto?>(null) }      // abre la hoja «Entregar mi trabajo» (13.11b)
 
     fun ejecutar(accion: suspend () -> ResultadoApi<*>, exito: String, vibrar: Boolean = false) {
         if (ocupado) return
@@ -92,8 +95,7 @@ fun RetoDetalleScreen(
                                 ejecutar({ RetosRepositorio.aceptar(reto.retoId) },
                                     "¡Reto aceptado! Lo encuentras en «Mis retos». Cuando termines, márcalo como entregado.")
                             }, onEntregar = {
-                                ejecutar({ RetosRepositorio.entregar(reto.aceptacionId.orEmpty()) },
-                                    "¡Entregado! Cuando quien publicó el reto lo valide, recibirás tus flores.", vibrar = true)
+                                paraEntregar = reto
                             }, onSoltar = {
                                 ejecutar({ RetosRepositorio.abandonar(reto.aceptacionId.orEmpty()) },
                                     "Soltaste el reto. Volvió al tablero para otra persona.")
@@ -103,6 +105,21 @@ fun RetoDetalleScreen(
                 }
             }
         }
+    }
+
+    paraEntregar?.let { reto ->
+        DialogoEntregarReto(
+            aceptacionId = reto.aceptacionId.orEmpty(),
+            tituloReto = reto.titulo,
+            onCerrar = { paraEntregar = null },
+            onEntregada = { enCola ->
+                paraEntregar = null
+                Haptica.exito()
+                aviso = if (enCola) AVISO_ENTREGA_EN_COLA else AVISO_ENTREGA_LISTA
+                version++
+                ProgresoRepositorio.avisarCambio()
+            }
+        )
     }
 
     aviso?.let { texto ->
@@ -176,14 +193,15 @@ private fun ColumnScope.Contenido(
     if (!SesionActual.esCompradora) {
         Spacer(Modifier.height(10.dp))
         Text(
-            "Al entregarlo, el contratista lo revisa. Cuando lo valide, el reto cuenta para tu nivel y ganas flores para Lilu.",
+            "Al entregarlo (con un mensaje y/o un archivo), quien publicó el reto lo revisa. Cuando lo valide, el reto cuenta para tu nivel y ganas flores para Lilu.",
             fontFamily = JakartaSansFont, fontSize = 13.sp, lineHeight = 18.sp, color = RetoGris
         )
 
         Spacer(Modifier.height(18.dp))
         when (reto.miEstado) {
             "aceptado" -> {
-                Boton("Marcar como entregado", !ocupado, onEntregar)
+                AvisoCambiosPedidos(reto.aceptacionId.orEmpty())   // si le rechazaron la entrega: el motivo (13.11b)
+                Boton("Entregar mi trabajo", !ocupado, onEntregar)
                 TextButton(onClick = onSoltar, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text("Soltar este reto", fontFamily = OutfitFont, fontSize = 14.sp, color = RetoGris)
                 }
