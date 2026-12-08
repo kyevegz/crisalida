@@ -6,10 +6,11 @@ import kotlinx.coroutines.coroutineScope
 import java.text.Normalizer
 
 /*
- * Issue 13.12: si lo que alguien quiere publicar como reto ya lo ofrecen otras usuarias como servicio
- * (por ejemplo «busco quien borde 5 playeras»), la app le sugiere verlas antes de publicar.
+ * Issue 13.12: si lo que alguien quiere publicar como reto ya lo ofrecen otras usuarias como servicio o como producto
+ * (por ejemplo «busco quien borde 5 playeras»), la app le sugiere verlas antes de publicar. Se incluyen los dos tipos
+ * porque quien publica un reto busca resolver una necesidad y no siempre sabe si lo que necesita es un servicio o un producto.
  *
- * Usa lo que el servidor YA ofrece: GET /marketplace?tipo=servicio&q=<palabra>. Esa búsqueda solo encuentra
+ * Usa lo que el servidor YA ofrece: GET /marketplace?q=<palabra> (sin filtrar por tipo). Esa búsqueda solo encuentra
  * publicaciones que contengan el texto tal cual, así que NO se manda el título entero (no encontraría nada):
  * se sacan las palabras que importan, se busca cada una por su raíz («borde» → «bord», que también encuentra
  * «bordado») y se juntan los resultados, poniendo primero los que coinciden con más palabras.
@@ -59,13 +60,14 @@ fun palabrasClave(titulo: String, descripcion: String = ""): List<String> {
 }
 
 /**
- * Junta los resultados de cada palabra: solo servicios, sin repetir y sin las de la propia usuaria; primero los que
- * coinciden con más palabras, luego los más vendidos y mejor calificados. Devuelve como máximo [MAX_SUGERENCIAS].
+ * Junta los resultados de cada palabra: servicios y productos, sin repetir y sin las de la propia usuaria; primero los que
+ * coinciden con más palabras, a igual coincidencia los servicios, y luego los más vendidos y mejor calificados.
+ * Devuelve como máximo [MAX_SUGERENCIAS].
  */
 fun combinarResultados(porPalabra: List<List<PublicacionDto>>): List<PublicacionDto> {
     val aciertos = LinkedHashMap<String, Pair<PublicacionDto, Int>>()
     porPalabra.forEach { lista ->
-        lista.filter { it.tipo == "servicio" && !it.esMia }.distinctBy { it.id }.forEach { p ->
+        lista.filter { !it.esMia }.distinctBy { it.id }.forEach { p ->
             val previo = aciertos[p.id]
             aciertos[p.id] = p to ((previo?.second ?: 0) + 1)
         }
@@ -73,6 +75,7 @@ fun combinarResultados(porPalabra: List<List<PublicacionDto>>): List<Publicacion
     return aciertos.values
         .sortedWith(
             compareByDescending<Pair<PublicacionDto, Int>> { it.second }
+                .thenByDescending { it.first.tipo == "servicio" }
                 .thenByDescending { it.first.vendidos }
                 .thenByDescending { it.first.calificacion ?: 0.0 }
         )
@@ -82,21 +85,26 @@ fun combinarResultados(porPalabra: List<List<PublicacionDto>>): List<Publicacion
 
 fun precioDeSugerencia(p: PublicacionDto): String = formatearPesos(Math.round(p.precio * 100.0).toInt()) + " MXN"
 
-/** Lo que TalkBack lee al tocar una sugerencia: qué es, de quién y cuánto cuesta. */
+/** «Servicio» o «Producto»: la etiqueta que se ve en cada sugerencia. */
+fun etiquetaDeTipo(p: PublicacionDto): String = if (p.tipo == "servicio") "Servicio" else "Producto"
+
+/** Lo que TalkBack lee al tocar una sugerencia: qué es (servicio o producto), de quién y cuánto cuesta. */
 fun descripcionDeSugerencia(p: PublicacionDto): String {
     val quien = p.vendedora?.takeIf { it.isNotBlank() }?.let { ", de $it" }.orEmpty()
-    return "Ver el servicio ${p.titulo}$quien. Desde ${pesosParaVoz(Math.round(p.precio * 100.0).toInt())}"
+    val que = if (p.tipo == "servicio") "el servicio" else "el producto"
+    val precio = pesosParaVoz(Math.round(p.precio * 100.0).toInt())
+    return "Ver $que ${p.titulo}$quien. " + if (p.tipo == "servicio") "Desde $precio" else "Cuesta $precio"
 }
 
 object ServiciosParecidosRepositorio {
-    /** Busca cada raíz en paralelo. Si alguna búsqueda falla se ignora; si todas fallan, la lista queda vacía. */
+    /** Busca cada raíz en paralelo (servicios y productos). Si alguna búsqueda falla se ignora; si todas fallan, la lista queda vacía. */
     suspend fun buscar(titulo: String, descripcion: String = ""): List<PublicacionDto> {
         val palabras = palabrasClave(titulo, descripcion)
         if (palabras.isEmpty()) return emptyList()
         val resultados = coroutineScope {
             palabras.map { palabra ->
                 async {
-                    when (val r = MarketplaceRepositorio.catalogo(tipo = "servicio", busqueda = palabra)) {
+                    when (val r = MarketplaceRepositorio.catalogo(busqueda = palabra)) {
                         is ResultadoApi.Exito -> r.datos.publicaciones
                         is ResultadoApi.Error -> emptyList()
                     }
