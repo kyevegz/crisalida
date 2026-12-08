@@ -180,6 +180,7 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
         ConEscalaDeTexto(tope = 2f) {
             PublicarRetoScreen(
                 onNavigate = ir,
+                onAbrirServicio = abrirProducto,   // 13.12: «Volver» en el detalle regresa al reto, que conserva lo escrito
                 // si el servidor dice que falta verificar el correo: se vuelve a la puerta del correo y de ahí a esta pantalla
                 onVerificarCorreo = {
                     navController.navigate("requiere_correo/publicar_reto") { popUpTo("publicar_reto") { inclusive = true } }
