@@ -1,8 +1,8 @@
 # Reglas de pagos
 
-Estas son las reglas con las que se construirá el cobro dentro de Crisálida (issues 13.x). Por ahora **todo es modo de prueba**: no se cobra ni se mueve dinero real.
+Estas son las reglas con las que funciona el cobro dentro de Crisálida (issues 13.x), ya construido en la app y en el servidor. Por ahora **todo es modo de prueba**: no se cobra ni se mueve dinero real.
 
-Última actualización: 5 de diciembre de 2026.
+Última actualización: 7 de diciembre de 2026 (cierre de pagos, issue 13.14).
 
 ## Cómo funciona
 
@@ -10,6 +10,7 @@ Estas son las reglas con las que se construirá el cobro dentro de Crisálida (i
 - La compradora le paga a Crisálida y Crisálida le transfiere a la vendedora (en Stripe se llama «cargos separados y transferencias»).
 - El servidor es el único que usa la clave secreta de Stripe. La app solo usa la clave publicable y nunca ve datos de tarjeta.
 - Un pago se considera hecho cuando Stripe lo confirma por *webhook*, no cuando la app dice que terminó.
+- El desglose (precio, comisión y total) lo calcula el servidor; la app solo lo muestra y nunca cambia los montos.
 
 ## Comisión
 
@@ -80,7 +81,9 @@ El límite de OXXO se calcula sobre el total que paga la compradora, comisión i
 - Las vendedoras que quieran cobrar verifican su identidad con **Stripe**, con los datos que Stripe pida. Esos datos los guarda Stripe, no Crisálida.
 - En la app siguen usando su seudónimo.
 - De las compradoras se pide lo mínimo (OXXO pide nombre y correo) y no se muestra a otras usuarias.
-- El Aviso de privacidad debe mencionar a Stripe como procesador de pagos antes de cobrar (issue 13.14).
+- El Aviso de privacidad (versión 3) menciona a Stripe como procesador de pagos y los datos que se le comparten, y los Términos de uso explican las compras y pagos (issue 13.14). El texto vive en la app (`AvisoLegal.kt`); el servidor solo guarda el número de versión (`AVISO_VERSION`), que debe ser igual a `VERSION_AVISO` de la app.
+- Lo que va a Stripe: con tarjeta, solo el monto y números de referencia internos (la tarjeta la captura Stripe); con OXXO, además el nombre y correo de la ficha (Crisálida no los guarda); con transferencia, solo números de referencia; las vendedoras, su correo y país, y Stripe les pide el resto de su identidad. El seudónimo no se manda a Stripe.
+- Crisálida guarda los números de referencia, montos, estados y fechas; nunca datos de tarjeta, claves ni el `client_secret`.
 
 ## Pendientes antes de pagos reales
 

@@ -71,5 +71,6 @@ Con TalkBack activado (Ajustes → Accesibilidad), recorrer deslizando a la dere
 - [ ] Bienestar: cada carita dice la pregunta, «nivel N de 5» y la cara.
 - [ ] Perfil: «Pausar publicación, botón»; el avatar elegido dice «seleccionado».
 - [ ] Inicio de sesión: el botón de ver PIN se acierta al tocar y dice «Ver PIN».
+- [ ] Publicar un reto, paso 3 (13.12): al escribir un título con un servicio parecido (por ejemplo «bordar playeras» si existe un servicio de bordado), TalkBack anuncia «¿Es lo que buscas?», cada servicio dice «Ver el servicio …, de …. Desde … pesos, botón» y «Ignorar sugerencia» mide 48 dp; con letra al máximo no se corta nada.
 - [ ] Tamaño de fuente del sistema al máximo en todas las pantallas: no se corta ni se empalma nada.
 - [ ] Modo oscuro y modo claro: todo se lee, incluidos los botones lila y los del radar.

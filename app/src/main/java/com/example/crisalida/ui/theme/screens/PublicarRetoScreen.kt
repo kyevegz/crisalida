@@ -62,6 +62,9 @@ import com.example.crisalida.data.pasoSiguienteReto
 import com.example.crisalida.data.primerPasoConErroresReto
 import com.example.crisalida.data.textoIndicadorPasoReto
 import com.example.crisalida.data.MarketplaceRepositorio
+import com.example.crisalida.data.PublicacionDto
+import com.example.crisalida.data.ServiciosParecidosRepositorio
+import com.example.crisalida.data.palabrasClave
 import com.example.crisalida.data.MiniaturaLocal
 import com.example.crisalida.data.prepararFoto
 import com.example.crisalida.data.ResultadoApi
@@ -106,7 +109,8 @@ private const val MAX_DESCRIPCION = 1500
 @Composable
 fun PublicarRetoScreen(
     onNavigate: (String) -> Unit,
-    onVerificarCorreo: () -> Unit
+    onVerificarCorreo: () -> Unit,
+    onAbrirServicio: (String) -> Unit = {}   // abre el detalle de un servicio sugerido (issue 13.12)
 ) {
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
@@ -144,6 +148,16 @@ fun PublicarRetoScreen(
     var avisoBorrador by remember { mutableStateOf<String?>(null) }
     var borradorId by rememberSaveable { mutableStateOf<String?>(null) }   // el borrador que se está editando (null = todavía no se guarda)
     val enfoqueEncabezado = remember { FocusRequester() }
+
+    // ---- issue 13.12: servicios parecidos. Se buscan al llegar a la revisión; si falla o no hay nada, no se muestra y todo sigue igual.
+    var serviciosParecidos by remember { mutableStateOf<List<PublicacionDto>>(emptyList()) }
+    var sugerenciaIgnorada by rememberSaveable { mutableStateOf(false) }
+    val raicesDeBusqueda = palabrasClave(titulo, descripcion)
+    LaunchedEffect(paso == TOTAL_PASOS_RETO, raicesDeBusqueda) {
+        serviciosParecidos =
+            if (paso == TOTAL_PASOS_RETO && retoIdEnviado == null && resultado == null) ServiciosParecidosRepositorio.buscar(titulo, descripcion)
+            else emptyList()
+    }
 
     val campoDescripcion = rememberCampoConDictado(
         texto = descripcion,
@@ -251,6 +265,7 @@ fun PublicarRetoScreen(
         fotoUri = null; fotoBytes = null; avisoFoto = null; retoIdEnviado = null
         tocados = emptySet(); errorEnvio = null; resultado = null; paso = 1; borradorId = null
         claveEnvio = UUID.randomUUID().toString()
+        sugerenciaIgnorada = false; serviciosParecidos = emptyList()
     }
 
     fun continuarBorrador(b: BorradorReto.Guardado) {
@@ -522,6 +537,15 @@ fun PublicarRetoScreen(
                                 }
                             }
                         }
+                    }
+
+                    if (paso == TOTAL_PASOS_RETO && !sugerenciaIgnorada && serviciosParecidos.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        TarjetaServiciosParecidos(
+                            servicios = serviciosParecidos,
+                            onVer = onAbrirServicio,
+                            onIgnorar = { sugerenciaIgnorada = true }
+                        )
                     }
 
                     if (paso == TOTAL_PASOS_RETO) {
