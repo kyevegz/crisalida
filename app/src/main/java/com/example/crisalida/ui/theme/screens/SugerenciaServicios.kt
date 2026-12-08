@@ -29,13 +29,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.crisalida.data.PublicacionDto
 import com.example.crisalida.data.descripcionDeSugerencia
+import com.example.crisalida.data.etiquetaDeTipo
 import com.example.crisalida.data.precioDeSugerencia
 import com.example.crisalida.ui.theme.JakartaSansFont
 import com.example.crisalida.ui.theme.OutfitFont
 import com.example.crisalida.ui.theme.Paleta
 
 /**
- * Issue 13.12: «¿Es lo que buscas?». Se muestra al revisar un reto cuando ya hay servicios parecidos.
+ * Issue 13.12: «¿Es lo que buscas?». Se muestra al revisar un reto cuando ya hay servicios o productos parecidos.
  * - Cada servicio es una fila de al menos 48 dp que TalkBack lee completa (qué es, de quién y cuánto cuesta).
  * - «Ignorar» la quita; publicar el reto no depende de esta tarjeta.
  * - Aparece cuando termina la búsqueda, así que se anuncia sola (región «polite»).
@@ -62,8 +63,8 @@ fun TarjetaServiciosParecidos(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Estas usuarias ya ofrecen un servicio parecido. Míralo antes de publicar tu reto; si no es lo que necesitas, " +
-                    "puedes ignorar esta sugerencia y publicarlo igual.",
+                "Estas usuarias ya ofrecen algo parecido, como servicio o como producto. Míralo antes de publicar tu reto; " +
+                        "si no es lo que necesitas, puedes ignorar esta sugerencia y publicarlo igual.",
                 fontFamily = JakartaSansFont, fontSize = 14.sp, lineHeight = 20.sp, color = Paleta.textoCampo
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -84,6 +85,7 @@ fun TarjetaServiciosParecidos(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            Text(etiquetaDeTipo(s), fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Paleta.textoGris)
                             Text(s.titulo, fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Paleta.textoCampo)
                             s.vendedora?.takeIf { it.isNotBlank() }?.let {
                                 Text("de $it", fontFamily = JakartaSansFont, fontSize = 13.sp, color = Paleta.textoGris)

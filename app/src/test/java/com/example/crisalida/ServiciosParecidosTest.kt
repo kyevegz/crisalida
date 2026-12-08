@@ -5,6 +5,7 @@ import com.example.crisalida.data.MAX_SUGERENCIAS
 import com.example.crisalida.data.PublicacionDto
 import com.example.crisalida.data.combinarResultados
 import com.example.crisalida.data.descripcionDeSugerencia
+import com.example.crisalida.data.etiquetaDeTipo
 import com.example.crisalida.data.palabrasClave
 import com.example.crisalida.data.precioDeSugerencia
 import com.example.crisalida.data.raizDePalabra
@@ -15,8 +16,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Issue 13.12: sugerir servicios parecidos al publicar un reto. Aquí solo se prueba la lógica (qué palabras se buscan
- * y cómo se juntan los resultados); la búsqueda en sí es la que el servidor ya tiene: GET /marketplace?tipo=servicio&q=.
+ * Issue 13.12: sugerir servicios y productos parecidos al publicar un reto. Aquí solo se prueba la lógica (qué palabras
+ * se buscan y cómo se juntan los resultados); la búsqueda en sí es la que el servidor ya tiene: GET /marketplace?q=.
  */
 class ServiciosParecidosTest {
 
@@ -76,9 +77,19 @@ class ServiciosParecidosTest {
 
     // ---------- cómo se juntan los resultados
 
-    @Test fun soloSeSugierenServiciosNoProductos() {
+    @Test fun seSugierenServiciosYProductos() {
         val r = combinarResultados(listOf(listOf(pub("1", tipo = "producto"), pub("2"))))
-        assertEquals(listOf("2"), r.map { it.id })
+        assertEquals(setOf("1", "2"), r.map { it.id }.toSet())
+    }
+
+    @Test fun aIgualCoincidenElServicioVaAntesQueElProducto() {
+        val r = combinarResultados(listOf(listOf(pub("prod", tipo = "producto", vendidos = 20), pub("serv", vendidos = 0))))
+        assertEquals(listOf("serv", "prod"), r.map { it.id })
+    }
+
+    @Test fun cadaSugerenciaDiceSiEsServicioOProducto() {
+        assertEquals("Servicio", etiquetaDeTipo(pub("1")))
+        assertEquals("Producto", etiquetaDeTipo(pub("2", tipo = "producto")))
     }
 
     @Test fun nuncaSeSugiereUnaPublicacionDeLaPropiaUsuaria() {
@@ -126,6 +137,13 @@ class ServiciosParecidosTest {
         assertEquals(
             "Ver el servicio Bordado de playeras, de carmina7. Desde 150 pesos",
             descripcionDeSugerencia(pub("1", titulo = "Bordado de playeras", vendedora = "carmina7", precio = 150.0))
+        )
+    }
+
+    @Test fun talkBackDiceQueEsUnProductoYSuPrecio() {
+        assertEquals(
+            "Ver el producto Bordado en playeras, de carmina7. Cuesta 250 pesos",
+            descripcionDeSugerencia(pub("1", tipo = "producto", titulo = "Bordado en playeras", vendedora = "carmina7", precio = 250.0))
         )
     }
 
