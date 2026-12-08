@@ -20,3 +20,6 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Firma del APK generada por Android Studio (se crea sola junto a cada APK): no se sube
+*.idsig
