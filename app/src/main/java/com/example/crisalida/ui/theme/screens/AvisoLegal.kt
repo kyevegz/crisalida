@@ -34,6 +34,7 @@ import com.example.crisalida.ui.theme.Paleta
  * ⚠️ BORRADOR: los textos están en lenguaje sencillo, pero deben revisarse con asesoría legal y completarse
  * con los datos del responsable antes de publicar la app. Si cambian, sube también AVISO_VERSION en el
  * servidor y VERSION_AVISO en la app: así a todas las usuarias se les vuelve a pedir que lo acepten.
+ * Versión 3 (issue 13.14): menciona a Stripe y los datos que se le comparten, y el apartado de compras y pagos.
  * ================================================================ */
 
 const val AVISO_PRIVACIDAD = "aviso"
@@ -49,6 +50,7 @@ Qué datos guardamos
 • Si te registras para vender: tus respuestas del radar de talentos, tus publicaciones y sus fotos, y lo que anotas en tu bienestar y tu bitácora.
 • Si te registras para comprar: tus datos de cuenta y lo que hagas en el marketplace y los retos.
 • Solo si tú quieres agregarlos: tu correo, tu municipio y tu localidad.
+• Si compras o cobras dentro de Crisálida: los números de referencia de tus pagos, los montos, las fechas y su estado. Nunca guardamos los datos de tu tarjeta.
 No te pedimos tu nombre real, tu CURP ni documentos.
 
 Para qué los usamos
@@ -56,12 +58,22 @@ Para qué los usamos
 • Para recomendarte retos y recursos cerca de ti.
 • Para que puedas recuperar tu información si cambias de teléfono.
 • Para mantener un espacio seguro: revisar publicaciones y atender reportes.
+• Para procesar tus pagos y, si vendes, para pagarte.
 
 Dictado por voz
 Si usas el micrófono para dictar, Crisálida no graba ni guarda tu voz: solo recibe el texto. El reconocimiento lo hace el servicio de voz de tu teléfono (por ejemplo, el de Google). Según tu teléfono y tu conexión, puede hacerse dentro del propio teléfono o enviar el audio a ese servicio, que se rige por su propio aviso de privacidad. El texto dictado pasa por las mismas revisiones de seguridad que lo que escribes. Solo guardamos el texto que tú decides publicar o guardar.
 
 Con quién los compartimos
-No vendemos tus datos ni los compartimos con terceros. Lo que tú publicas (productos, servicios y sus fotos) lo ven otras usuarias, pero tu identidad real nunca se muestra. Podemos entregar información solo si una autoridad competente nos lo exige por ley.
+No vendemos tus datos. Lo que tú publicas (productos, servicios y sus fotos) lo ven otras usuarias, pero tu identidad real nunca se muestra. Solo los compartimos con Stripe, para los pagos (ver abajo), y podemos entregar información si una autoridad competente nos lo exige por ley.
+
+Pagos con Stripe
+Si compras o cobras dentro de Crisálida, los pagos los procesa Stripe, una empresa de pagos.
+• Si pagas con tarjeta, los datos de tu tarjeta los captura Stripe: Crisálida nunca los ve ni los guarda.
+• Si pagas en OXXO, Stripe recibe el nombre y el correo que escribes para generar tu ficha. Crisálida no los guarda.
+• Si pagas por transferencia, Stripe solo recibe los números de referencia de tu pedido y de tu pago.
+• Si quieres cobrar tus ventas, Stripe te pide verificar tu identidad (por ejemplo, tu nombre, domicilio, identificación y datos bancarios) y los guarda él, no Crisálida. A Stripe también le compartimos tu correo y tu país.
+• Tu seudónimo no se manda a Stripe.
+Stripe usa estos datos según su propio aviso de privacidad (stripe.com/privacy).
 
 Tus derechos
 Puedes pedir ver, corregir o borrar tus datos y oponerte a que los usemos. Desde Configuración puedes borrar tu historial, suspender tu cuenta o borrarla. También puedes escribirnos desde Configuración, en Ayuda → Contacto.
@@ -93,7 +105,12 @@ Publicaciones y retos
 Tú eres responsable de lo que publicas. Podemos revisar, pausar o retirar publicaciones que incumplan estos términos, y suspender cuentas cuando sea necesario para cuidar a la comunidad.
 
 Compras y pagos
-El proceso de compra (pago en custodia y entrega) todavía no está activo en esta versión de la app.
+• Los pagos se hacen con Stripe: con tarjeta, Google Pay, OXXO o transferencia, según el monto. Antes de pagar siempre ves el precio, la comisión y el total.
+• Crisálida cobra una comisión (hoy, 8 % del precio) que paga quien compra, aparte. Quien vende recibe el precio completo que fijó.
+• El dinero queda en custodia y se entrega a la vendedora después de confirmado el pago. A las vendedoras nuevas se les entrega 2 días después.
+• Reembolsos: por arrepentimiento, hasta 2 días después del pago (se devuelve el precio y Crisálida conserva la comisión). Si la vendedora no entregó el producto o servicio, hasta 7 días (se devuelve todo). Una administradora revisa y aprueba cada solicitud.
+• Los pagos en OXXO no se reembolsan. La app te lo avisa antes de pagar.
+• Retos con recompensa: se cobra cuando quien los publicó acepta la entrega. Rechazar una entrega nunca cobra.
 
 Tu seguridad
 Crisálida no sustituye a los servicios de emergencia. Si estás en peligro, llama al 911. Dentro de Configuración → Ayuda encuentras líneas de apoyo.
