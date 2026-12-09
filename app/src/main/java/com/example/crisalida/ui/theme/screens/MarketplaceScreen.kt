@@ -39,6 +39,9 @@ import com.example.crisalida.data.ProgresoRepositorio
 import com.example.crisalida.data.PublicacionDto
 import com.example.crisalida.ui.theme.screens.CrisalidaScaffold
 import com.example.crisalida.ui.theme.Paleta
+import com.example.crisalida.data.RUTA_CREAR_PRODUCTO
+import com.example.crisalida.data.SesionActual
+import com.example.crisalida.data.puedeCrearProducto
 private val MkTitulo: Color get() = Paleta.tituloRosa
 private val MkGrisContador: Color get() = Paleta.textoGris
 private val MkChipSeleccionado: Color get() = Paleta.vinoFijo
@@ -129,6 +132,26 @@ fun MarketplaceScreen(
                         color = MkGrisContador,
                         modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
                     )
+                }
+            }
+
+            // «Crear producto»: solo para la vendedora (15.3b). Abre la misma pantalla que el Perfil y la orden de voz.
+            if (puedeCrearProducto(SesionActual.esCompradora, SesionActual.esCamuflaje)) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Button(
+                        onClick = { onNavigate(RUTA_CREAR_PRODUCTO) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = MargenIzq, end = MargenDer, top = 10.dp)
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Paleta.verdeOscuro)
+                    ) {
+                        Text(
+                            text = "+  Crear producto",
+                            fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Paleta.blanco
+                        )
+                    }
                 }
             }
 
