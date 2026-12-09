@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.LocalFlorist
@@ -98,6 +99,7 @@ fun PerfilScreen(
     onNavigate: (String) -> Unit,
     onEditar: (String) -> Unit = {},
     onAbrirConfiguracion: () -> Unit = {},
+    onAbrirNiveles: () -> Unit = {},   // «¿Cómo subo de nivel?» (15.2b)
     onCerrarSesion: () -> Unit = {},
     onPublicarReto: () -> Unit = {}   // la compradora publica retos desde su Perfil
 ) {
@@ -114,9 +116,6 @@ fun PerfilScreen(
     val datosProgreso = (progreso.estado as? Carga.Lista)?.datos
     val portafolio = rememberCarga(ProgresoRepositorio.version, cache = Caches.portafolio) { soloVendedora { PublicacionesRepositorio.mias() } }
     val habilidadesCarga = rememberCarga { soloVendedora { ProgresoRepositorio.habilidades() } }
-    val nivelesCarga = rememberCarga { soloVendedora { ProgresoRepositorio.niveles() } }
-    val reglasCarga = rememberCarga { soloVendedora { ProgresoRepositorio.reglas() } }
-    var verTodosLosNiveles by remember { mutableStateOf(false) }
     // ¿faltan datos opcionales (correo, municipio, localidad)? Si la consulta falla no se muestra nada
     val datosPersonales = rememberCarga(ProgresoRepositorio.version) { DatosPersonalesRepositorio.mios() }
     val faltanDatos = (datosPersonales.estado as? Carga.Lista)?.datos
@@ -339,71 +338,26 @@ fun PerfilScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // apartado ¿Cómo subo de nivel?
+                    // «¿Cómo subo de nivel?»: una fila pequeña que abre su propia pantalla (15.2b)
                     Card(
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = MkFondoCard),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClickLabel = "Abrir cómo subir de nivel", role = Role.Button, onClick = onAbrirNiveles)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
                                 text = "¿Cómo subo de nivel?",
-                                fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MkTitulo,
-                                modifier = Modifier.semantics { heading() }
+                                fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MkTitulo,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Tu nivel sube con tus actividades completadas. Estas son las que cuentan:",
-                                fontFamily = JakartaSansFont, fontSize = 13.sp, lineHeight = 18.sp, color = MkSubtitulo
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            val reglas = (reglasCarga.estado as? Carga.Lista)?.datos?.reglas ?: emptyMap()
-                            Text("-  Cada venta completada (cuando la compradora confirma que recibió su pedido)", fontFamily = JakartaSansFont, fontSize = 13.sp, lineHeight = 18.sp, color = ColorTextoPrincipal)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("-  Cada microrreto que el contratista valida como bien hecho", fontFamily = JakartaSansFont, fontSize = 13.sp, lineHeight = 18.sp, color = ColorTextoPrincipal)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Lo demás (publicar, registrar tus emociones, cuidar a Lilu) no sube de nivel, pero sí te da flores 🌸 para Lilu." +
-                                        (reglas["nivel"]?.let { " Y cada vez que subes de nivel, ¡ganas $it flores de regalo!" } ?: ""),
-                                fontFamily = JakartaSansFont, fontSize = 13.sp, lineHeight = 18.sp, color = MkSubtitulo
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            TextButton(onClick = { verTodosLosNiveles = !verTodosLosNiveles }, contentPadding = PaddingValues(0.dp)) {
-                                Text(
-                                    text = if (verTodosLosNiveles) "Ocultar los niveles ▲" else "Ver los 10 niveles ▼",
-                                    fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo
-                                )
-                            }
-                            if (verTodosLosNiveles) {
-                                val niveles = (nivelesCarga.estado as? Carga.Lista)?.datos?.niveles ?: emptyList()
-                                if (niveles.isEmpty()) Text("Cargando…", fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkSubtitulo)
-                                niveles.forEach { n ->
-                                    val esActual = n.nivel == datosProgreso?.nivel?.nivel
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 2.dp)
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(if (esActual) MkBarraFondo else Color.Transparent)
-                                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .padding(end = 8.dp),
-                                            text = "Nivel ${n.nivel} · ${n.nombre}" + if (esActual) "  (tú)" else "",
-                                            fontFamily = JakartaSansFont, fontSize = 13.sp,
-                                            fontWeight = if (esActual) FontWeight.Bold else FontWeight.Normal, color = ColorTextoPrincipal
-                                        )
-                                        Text(
-                                            text = if (n.actividadesRequeridas == 0) "al empezar" else "${n.actividadesRequeridas} actividades",
-                                            fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkSubtitulo
-                                        )
-                                    }
-                                }
-                            }
+                            Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MkTitulo)
                         }
                     }
 
