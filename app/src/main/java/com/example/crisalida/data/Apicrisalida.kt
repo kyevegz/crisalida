@@ -238,6 +238,14 @@ interface ApiService {
     @GET("pagos/ventas/reembolsos")
     suspend fun ventasConReembolso(): Response<VentasConReembolsoResponse>
 
+    // ----- Mis ventas (15.6b): el servidor las agrupa y las pagina (limite máximo 100)
+    @GET("pagos/ventas")
+    suspend fun misVentas(
+        @Query("grupo") grupo: String?,
+        @Query("limite") limite: Int,
+        @Query("desde") desde: Int
+    ): Response<MisVentasResponse>
+
     // ----- Progreso y perfil
     @GET("progreso/yo")
     suspend fun progresoYo(): Response<ProgresoResponse>
