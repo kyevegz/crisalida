@@ -132,4 +132,14 @@ class ReglaRecientesTest {
         assertTrue(debeBloquearCapturas(false, true, esRutaSensible("como_subo_de_nivel"), false))
         assertFalse(debeOcultarEnRecientes(true, false, esRutaSensible("como_subo_de_nivel"), false))   // en camuflaje no se protege nada
     }
+
+    @Test
+    fun lasCategoriasDeConfiguracionSeProtegenComoConfiguracion() {
+        listOf("configuracion/seguridad", "configuracion/cuenta", "configuracion/apariencia", "configuracion/ayuda",
+            "configuracion/{categoria}").forEach { assertTrue(esRutaSensible(it)) }
+        assertTrue(debeOcultarEnRecientes(false, false, esRutaSensible("configuracion/cuenta"), false))
+        assertTrue(debeBloquearCapturas(false, true, esRutaSensible("configuracion/cuenta"), false))
+        assertFalse(debeBloquearCapturas(true, true, esRutaSensible("configuracion/cuenta"), false))   // camuflaje: nada
+        assertFalse(esRutaSensible("configuracionExtra/cuenta"))
+    }
 }

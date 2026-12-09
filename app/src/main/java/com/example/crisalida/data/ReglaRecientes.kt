@@ -13,9 +13,9 @@ package com.example.crisalida.data
 // pantallas sensibles (nombres de ruta de la navegación)
 private val RUTAS_SENSIBLES = setOf("bienestar", "bienestar_registros", "perfil", "como_subo_de_nivel", "configuracion", "completar_datos")
 
-// pantallas donde se escriben datos personales y cuya ruta lleva un parámetro (registro con el rol y puerta del correo):
+// pantallas cuya ruta lleva un parámetro (registro con el rol, puerta del correo y las categorías de Configuración, 15.4b):
 // se comparan por el inicio, así sirve tanto con el patrón («register/{rol}») como con la ruta concreta («register/compradora»)
-private val PREFIJOS_SENSIBLES = listOf("register/", "requiere_correo/")
+private val PREFIJOS_SENSIBLES = listOf("register/", "requiere_correo/", CategoriaConfiguracion.PREFIJO_RUTA)
 
 // pantallas que SIEMPRE bloquean las capturas, aunque la usuaria apague el interruptor de Configuración
 private val RUTAS_SIEMPRE_SEGURAS = setOf("codigo_recuperacion", "recuperar_pin_codigo", "recuperar_pin_correo")
