@@ -179,6 +179,10 @@ private fun ContenidoConfiguracion(
             }
 
             SeccionConfiguracion("Cuenta") {
+                if (!SesionActual.esCompradora && !SesionActual.esCamuflaje) {
+                    FilaEstadoCobros()   // estado de sus cobros con Stripe (15.1b); no se ve si los pagos están apagados
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
                 OpcionesCuenta(onCuentaBorrada, onAbrirRadar)
             }
 

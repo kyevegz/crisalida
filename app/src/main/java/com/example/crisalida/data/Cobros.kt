@@ -59,6 +59,19 @@ fun textosCobros(estado: EstadoCobros, tieneCuenta: Boolean): TextosCobros = whe
     )
 }
 
+/**
+ * La tarjeta «Cobros» del Perfil solo se ve mientras hay algo que hacer (activarlos o terminar el registro).
+ * Con los cobros activos desaparece del Perfil; el estado se sigue viendo en Configuración (issue 15.1b).
+ */
+fun mostrarTarjetaCobros(estado: EstadoCobros): Boolean = estado != EstadoCobros.ACTIVOS
+
+/** Lo que dice la fila «Cobros» de Configuración debajo de la etiqueta de estado. Siempre dice dónde se activan. */
+fun textoFilaCobros(estado: EstadoCobros): String = when (estado) {
+    EstadoCobros.SIN_ACTIVAR -> "Todavía no se te puede pagar. Actívalos desde tu Perfil."
+    EstadoCobros.EN_REVISION -> "Stripe está revisando tus datos. Puedes seguir el registro desde tu Perfil."
+    EstadoCobros.ACTIVOS -> "Tu cuenta está verificada: ya se te puede pagar lo que vendas."
+}
+
 /** Si el servidor responde con estos códigos los pagos están apagados (503) o la sesión no es de vendedora (403): la tarjeta no se muestra. */
 fun cobrosNoDisponibles(codigoHttp: Int): Boolean = codigoHttp == 503 || codigoHttp == 403
 
