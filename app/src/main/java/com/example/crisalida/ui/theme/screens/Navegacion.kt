@@ -165,6 +165,7 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
             PerfilScreen(
                 onNavigate = ir, onEditar = editar,
                 onAbrirConfiguracion = { navController.navigate("configuracion") },
+                onAbrirNiveles = { navController.navigate("como_subo_de_nivel") },
                 onPublicarReto = publicarReto,
                 onCerrarSesion = {
                     BorradoLocal.todo(contexto)   // borradores, cola y último contenido guardados en el teléfono
@@ -187,6 +188,9 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
                 }
             )
         }
+    }
+    composable("como_subo_de_nivel") {   // 15.2b: antes era una tarjeta del Perfil
+        SoloVendedora(navController) { ConEscalaDeTexto(tope = 2f) { ComoSuboDeNivelScreen(onNavigate = ir, onVolver = volver) } }
     }
     composable("configuracion") {
         val contexto = LocalContext.current
