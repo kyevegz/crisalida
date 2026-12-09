@@ -11,7 +11,7 @@ package com.example.crisalida.data
  */
 
 // pantallas sensibles (nombres de ruta de la navegación)
-private val RUTAS_SENSIBLES = setOf("bienestar", "bienestar_registros", "perfil", "configuracion", "completar_datos")
+private val RUTAS_SENSIBLES = setOf("bienestar", "bienestar_registros", "perfil", "como_subo_de_nivel", "configuracion", "completar_datos")
 
 // pantallas donde se escriben datos personales y cuya ruta lleva un parámetro (registro con el rol y puerta del correo):
 // se comparan por el inicio, así sirve tanto con el patrón («register/{rol}») como con la ruta concreta («register/compradora»)

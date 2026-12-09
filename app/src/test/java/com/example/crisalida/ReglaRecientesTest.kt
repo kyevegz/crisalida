@@ -124,4 +124,12 @@ class ReglaRecientesTest {
         assertFalse(esRutaSiempreSegura("perfil"))
         assertFalse(esRutaSiempreSegura(null))
     }
+
+    @Test
+    fun laPantallaDeNivelesSeProtegeComoElPerfil() {
+        assertTrue(esRutaSensible("como_subo_de_nivel"))
+        assertTrue(debeOcultarEnRecientes(false, false, esRutaSensible("como_subo_de_nivel"), false))
+        assertTrue(debeBloquearCapturas(false, true, esRutaSensible("como_subo_de_nivel"), false))
+        assertFalse(debeOcultarEnRecientes(true, false, esRutaSensible("como_subo_de_nivel"), false))   // en camuflaje no se protege nada
+    }
 }
