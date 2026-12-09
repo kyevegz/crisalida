@@ -7,7 +7,8 @@ package com.example.crisalida.data
 
 enum class PestanaVendedora(val titulo: String) {
     PORTAFOLIO("Portafolio"),
-    BORRADORES("Mis borradores")
+    BORRADORES("Mis borradores"),
+    VENTAS("Mis ventas")   // 15.6b
 }
 
 /** Lo que dice cada pestaña; la de borradores lleva cuántos hay si hay alguno. */

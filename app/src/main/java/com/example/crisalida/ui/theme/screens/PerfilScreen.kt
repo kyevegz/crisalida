@@ -275,7 +275,6 @@ fun PerfilScreen(
                     ContenidoPerfilCompradora(onPublicarReto = onPublicarReto)
                 } else {
                     TarjetaCobros()   // estado de sus cobros con Stripe y botón para activarlos (13.5b); no se ve si los pagos están apagados
-                    TarjetaReembolsosEnVentas()   // ventas con un reembolso en curso o reciente (13.10b); solo aparece si hay alguna
                     //tarjeta del nivel
                     Card(
                         shape = RoundedCornerShape(12.dp),
@@ -390,7 +389,9 @@ fun PerfilScreen(
                     ) { pestanaVendedora = it }
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    if (pestanaVendedora == PestanaVendedora.BORRADORES.ordinal) {
+                    if (pestanaVendedora == PestanaVendedora.VENTAS.ordinal) {
+                        SeccionMisVentas()   // ventas por grupo y sus reembolsos, una tarjeta por venta (15.6b)
+                    } else if (pestanaVendedora == PestanaVendedora.BORRADORES.ordinal) {
                         SeccionBorradores(onNavigate, onCantidad = { cuantosBorradores = it })
                     } else {
                         //portafolio personal

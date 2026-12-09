@@ -8,8 +8,8 @@ import org.junit.Test
 /** Pestañas del Perfil de la vendedora (issue 15.5b). */
 class PestanasPerfilTest {
     @Test
-    fun sonDosEnEsteOrden() {
-        assertEquals(listOf("Portafolio", "Mis borradores"), PestanaVendedora.values().map { it.titulo })
+    fun sonTresEnEsteOrden() {
+        assertEquals(listOf("Portafolio", "Mis borradores", "Mis ventas"), PestanaVendedora.values().map { it.titulo })
         assertEquals(0, PestanaVendedora.PORTAFOLIO.ordinal)   // el Perfil abre en el portafolio
     }
 
@@ -17,6 +17,11 @@ class PestanasPerfilTest {
     fun laPestanaDeBorradoresDiceCuantosHay() {
         assertEquals("Mis borradores", etiquetaPestanaVendedora(PestanaVendedora.BORRADORES, 0))
         assertEquals("Mis borradores (3)", etiquetaPestanaVendedora(PestanaVendedora.BORRADORES, 3))
+    }
+
+    @Test
+    fun laDeVentasNuncaLlevaNumero() {
+        assertEquals("Mis ventas", etiquetaPestanaVendedora(PestanaVendedora.VENTAS, 4))
     }
 
     @Test
