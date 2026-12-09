@@ -43,6 +43,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.crisalida.data.CategoriaConfiguracion
 import com.example.crisalida.ui.theme.ColorFondoApp
 import com.example.crisalida.ui.theme.ColorTextoPrincipal
 import com.example.crisalida.ui.theme.ConEscalaDeTexto
@@ -193,17 +194,36 @@ fun NavGraphBuilder.pantallasPrincipales(navController: NavHostController) {
         SoloVendedora(navController) { ConEscalaDeTexto(tope = 2f) { ComoSuboDeNivelScreen(onNavigate = ir, onVolver = volver) } }
     }
     composable("configuracion") {
-        val contexto = LocalContext.current
         ConEscalaDeTexto(tope = 2f) {
             ConfiguracionScreen(
                 onNavigate = ir, onVolver = volver,
-                onAbrirRadar = { navController.navigate("radar_vendedora") },
-                onCuentaBorrada = {
-                    BorradoLocal.todo(contexto)   // la cuenta ya no existe: no queda nada suyo en el teléfono
-                    SesionActual.cerrar()
-                    navController.navigate("login") { popUpTo(0) { inclusive = true } }
-                }
+                onAbrirCategoria = { navController.navigate(it.ruta) }   // se apila: «Volver» regresa a la lista
             )
+        }
+    }
+    // Una categoría de Configuración (15.4b): seguridad, cuenta, apariencia o ayuda
+    composable(CategoriaConfiguracion.PREFIJO_RUTA + "{categoria}") { entrada ->
+        val contexto = LocalContext.current
+        val categoria = CategoriaConfiguracion.deId(entrada.arguments?.getString("categoria"))
+        ConEscalaDeTexto(tope = 2f) {
+            if (categoria == null) {
+                // una ruta mal escrita nunca debe dejar la pantalla vacía: se vuelve a la lista
+                ConfiguracionScreen(
+                    onNavigate = ir, onVolver = volver,
+                    onAbrirCategoria = { navController.navigate(it.ruta) { popUpTo("configuracion") } }
+                )
+            } else {
+                ConfiguracionCategoriaScreen(
+                    categoria = categoria,
+                    onNavigate = ir, onVolver = volver,
+                    onAbrirRadar = { navController.navigate("radar_vendedora") },
+                    onCuentaBorrada = {
+                        BorradoLocal.todo(contexto)   // la cuenta ya no existe: no queda nada suyo en el teléfono
+                        SesionActual.cerrar()
+                        navController.navigate("login") { popUpTo(0) { inclusive = true } }
+                    }
+                )
+            }
         }
     }
     // Radar de talentos para una cuenta que ya existe (una compradora que vuelve a vender, 6.5). Al terminar regresa a Configuración.

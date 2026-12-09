@@ -61,6 +61,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.crisalida.data.AhorroDatos
+import com.example.crisalida.data.CategoriaConfiguracion
 import com.example.crisalida.data.ControlPorVoz
 import com.example.crisalida.data.Haptica
 import com.example.crisalida.data.Sonidos
@@ -97,17 +98,94 @@ private const val CORREO_AYUDA = "crisalida.app@gmail.com"
 fun ConfiguracionScreen(
     onNavigate: (String) -> Unit,
     onVolver: () -> Unit,
-    onCuentaBorrada: () -> Unit = {},
-    onAbrirRadar: () -> Unit = {}
+    onAbrirCategoria: (CategoriaConfiguracion) -> Unit = {}
 ) {
-    val contexto = LocalContext.current
+    // La lista corta de categorías (issue 15.4b): cada una abre su propia pantalla
     CrisalidaScaffold(
         currentTitle = "Configuración",
         selectedTab = 5, // sigue resaltando Perfil
         onNavigate = onNavigate
     ) { innerPadding ->
         ContenidoCentrado(innerPadding) {
-            ContenidoConfiguracion(
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                BarraVolver("Volver al perfil", onVolver)
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 36.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ConEscalaLimitada(tope = 1.3f) {
+                        Text(
+                            text = "Configuración",
+                            fontFamily = OutfitFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 28.sp,
+                            color = MkTitulo,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                    }
+                    CategoriaConfiguracion.values().forEach { categoria ->
+                        FilaCategoria(categoria) { onAbrirCategoria(categoria) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Una categoría de la lista: título, una línea de lo que contiene y la flecha. Toda la fila se puede tocar. */
+@Composable
+private fun FilaCategoria(categoria: CategoriaConfiguracion, onClick: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Paleta.superficie),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = "Abrir ${categoria.titulo}", role = Role.Button, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(
+                    text = categoria.titulo,
+                    fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MkTitulo
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = categoria.resumen,
+                    fontFamily = JakartaSansFont, fontSize = 14.sp, lineHeight = 19.sp, color = MkSubtitulo
+                )
+            }
+            Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MkTitulo)
+        }
+    }
+}
+
+/** Una categoría abierta: lo que antes era una sola pantalla larga, repartido en cuatro (issue 15.4b). */
+@Composable
+fun ConfiguracionCategoriaScreen(
+    categoria: CategoriaConfiguracion,
+    onNavigate: (String) -> Unit,
+    onVolver: () -> Unit,
+    onCuentaBorrada: () -> Unit = {},
+    onAbrirRadar: () -> Unit = {}
+) {
+    val contexto = LocalContext.current
+    CrisalidaScaffold(
+        currentTitle = categoria.titulo,
+        selectedTab = 5, // sigue resaltando Perfil
+        onNavigate = onNavigate
+    ) { innerPadding ->
+        ContenidoCentrado(innerPadding) {
+            ContenidoCategoria(
+                categoria = categoria,
                 contexto = contexto,
                 onVolver = onVolver,
                 onAbrirAyuda = { onNavigate("respirar_lilu") },
@@ -119,7 +197,8 @@ fun ConfiguracionScreen(
 }
 
 @Composable
-private fun ContenidoConfiguracion(
+private fun ContenidoCategoria(
+    categoria: CategoriaConfiguracion,
     contexto: Context,
     onVolver: () -> Unit,
     onAbrirAyuda: () -> Unit,
@@ -131,7 +210,7 @@ private fun ContenidoConfiguracion(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        BarraVolver("Volver al perfil", onVolver)
+        BarraVolver("Volver a configuración", onVolver)
 
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 36.dp),
@@ -139,7 +218,7 @@ private fun ContenidoConfiguracion(
         ) {
             ConEscalaLimitada(tope = 1.3f) {
                 Text(
-                    text = "Configuración",
+                    text = categoria.titulo,
                     fontFamily = OutfitFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 28.sp,
@@ -148,94 +227,101 @@ private fun ContenidoConfiguracion(
                 )
             }
 
-            SeccionConfiguracion("Seguridad") {
-                OpcionesInactividad(contexto)
-                Spacer(modifier = Modifier.height(16.dp))
-                FilaInterruptor(
-                    titulo = "Bloquear capturas de pantalla",
-                    descripcion = "Impide capturar o grabar la pantalla en Bienestar, Perfil y Configuración.",
-                    activado = ProteccionPantalla.bloquearCapturas,
-                    onCambio = { ProteccionPantalla.cambiar(contexto, it) }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                FilaInterruptor(
-                    titulo = "Ocultar la app en recientes",
-                    descripcion = "Apagado: la vista de aplicaciones recientes muestra el contenido de Crisálida, " +
-                            "menos en Bienestar, Perfil, Configuración, el registro y los códigos de recuperación, que siempre salen en blanco. " +
-                            "Encendido: sale en blanco en todas las pantallas. Se conserva aunque cierres la app.",
-                    activado = ProteccionPantalla.ocultarEnRecientes,
-                    onCambio = { ProteccionPantalla.cambiarOcultarEnRecientes(contexto, it) }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                TextoProximamente("Aquí podrás cambiar tu PIN y administrar tu código de recuperación.")
-            }
+            when (categoria) {
+                CategoriaConfiguracion.SEGURIDAD -> {
+                    SeccionConfiguracion("Seguridad") {
+                        OpcionesInactividad(contexto)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        FilaInterruptor(
+                            titulo = "Bloquear capturas de pantalla",
+                            descripcion = "Impide capturar o grabar la pantalla en Bienestar, Perfil y Configuración.",
+                            activado = ProteccionPantalla.bloquearCapturas,
+                            onCambio = { ProteccionPantalla.cambiar(contexto, it) }
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        FilaInterruptor(
+                            titulo = "Ocultar la app en recientes",
+                            descripcion = "Apagado: la vista de aplicaciones recientes muestra el contenido de Crisálida, " +
+                                    "menos en Bienestar, Perfil, Configuración, el registro y los códigos de recuperación, que siempre salen en blanco. " +
+                                    "Encendido: sale en blanco en todas las pantallas. Se conserva aunque cierres la app.",
+                            activado = ProteccionPantalla.ocultarEnRecientes,
+                            onCambio = { ProteccionPantalla.cambiarOcultarEnRecientes(contexto, it) }
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        TextoProximamente("Aquí podrás cambiar tu PIN y administrar tu código de recuperación.")
+                    }
 
-            SeccionConfiguracion("Privacidad") {
-                OpcionesPrivacidad(contexto)
-            }
-
-            SeccionConfiguracion("Datos y almacenamiento") {
-                OpcionesDatosYAlmacenamiento(contexto)
-            }
-
-            SeccionConfiguracion("Cuenta") {
-                if (!SesionActual.esCompradora && !SesionActual.esCamuflaje) {
-                    FilaEstadoCobros()   // estado de sus cobros con Stripe (15.1b); no se ve si los pagos están apagados
-                    Spacer(modifier = Modifier.height(16.dp))
+                    SeccionConfiguracion("Privacidad") {
+                        OpcionesPrivacidad(contexto)
+                    }
                 }
-                OpcionesCuenta(onCuentaBorrada, onAbrirRadar)
-            }
+                CategoriaConfiguracion.CUENTA -> {
+                    SeccionConfiguracion("Cuenta") {
+                        if (!SesionActual.esCompradora && !SesionActual.esCamuflaje) {
+                            FilaEstadoCobros()   // estado de sus cobros con Stripe (15.1b); no se ve si los pagos están apagados
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                        OpcionesCuenta(onCuentaBorrada, onAbrirRadar)
+                    }
 
-            SeccionConfiguracion("Sonidos y vibración") {
-                Haptica.cargar(contexto)
-                FilaInterruptor(
-                    titulo = "Vibración",
-                    descripcion = "El teléfono vibra suave al confirmar algo (publicar, entregar, validar) y distinto si hay un error. " +
-                            "Nunca vibra en modo camuflaje. Se conserva aunque cierres la app.",
-                    activado = Haptica.activa,
-                    onCambio = { Haptica.cambiar(contexto, it) }
-                )
-                if (!SesionActual.esCamuflaje) {
-                    Sonidos.cargar(contexto)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    FilaInterruptor(
-                        titulo = "Sonidos",
-                        descripcion = "Sonidos cortos al ganar una flor, subir de nivel, enviar algo, si hay un error y al respirar con Lilu. " +
-                                "No suenan si el teléfono está en silencio o en vibración, ni en modo camuflaje. " +
-                                "Se conserva aunque cierres la app.",
-                        activado = Sonidos.activos,
-                        onCambio = { Sonidos.cambiar(contexto, it) }
-                    )
+                    SeccionConfiguracion("Datos y almacenamiento") {
+                        OpcionesDatosYAlmacenamiento(contexto)
+                    }
                 }
-                if (!SesionActual.esCamuflaje) {
-                    ControlPorVoz.cargar(contexto)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    FilaInterruptor(
-                        titulo = "Control por voz",
-                        descripcion = "Aparece un micrófono arriba para moverte por la app diciendo una palabra: retos, marketplace, inicio, " +
-                                "bienestar, mascota, perfil, configuración, respirar, borradores, publicar producto, volver o leer pantalla. " +
-                                "Solo abre pantallas: nunca borra ni publica nada por sí solo. " +
-                                "Se conserva aunque cierres la app.",
-                        activado = ControlPorVoz.activo,
-                        onCambio = { ControlPorVoz.cambiar(contexto, it) }
-                    )
+                CategoriaConfiguracion.APARIENCIA -> {
+                    SeccionConfiguracion("Apariencia") {
+                        OpcionesTamanoTexto(contexto)
+                        Spacer(modifier = Modifier.height(20.dp))
+                        OpcionesModoPantalla(contexto)
+                    }
+
+                    SeccionConfiguracion("Sonidos y vibración") {
+                        Haptica.cargar(contexto)
+                        FilaInterruptor(
+                            titulo = "Vibración",
+                            descripcion = "El teléfono vibra suave al confirmar algo (publicar, entregar, validar) y distinto si hay un error. " +
+                                    "Nunca vibra en modo camuflaje. Se conserva aunque cierres la app.",
+                            activado = Haptica.activa,
+                            onCambio = { Haptica.cambiar(contexto, it) }
+                        )
+                        if (!SesionActual.esCamuflaje) {
+                            Sonidos.cargar(contexto)
+                            Spacer(modifier = Modifier.height(16.dp))
+                            FilaInterruptor(
+                                titulo = "Sonidos",
+                                descripcion = "Sonidos cortos al ganar una flor, subir de nivel, enviar algo, si hay un error y al respirar con Lilu. " +
+                                        "No suenan si el teléfono está en silencio o en vibración, ni en modo camuflaje. " +
+                                        "Se conserva aunque cierres la app.",
+                                activado = Sonidos.activos,
+                                onCambio = { Sonidos.cambiar(contexto, it) }
+                            )
+                        }
+                        if (!SesionActual.esCamuflaje) {
+                            ControlPorVoz.cargar(contexto)
+                            Spacer(modifier = Modifier.height(16.dp))
+                            FilaInterruptor(
+                                titulo = "Control por voz",
+                                descripcion = "Aparece un micrófono arriba para moverte por la app diciendo una palabra: retos, marketplace, inicio, " +
+                                        "bienestar, mascota, perfil, configuración, respirar, borradores, publicar producto, volver o leer pantalla. " +
+                                        "Solo abre pantallas: nunca borra ni publica nada por sí solo. " +
+                                        "Se conserva aunque cierres la app.",
+                                activado = ControlPorVoz.activo,
+                                onCambio = { ControlPorVoz.cambiar(contexto, it) }
+                            )
+                        }
+                    }
                 }
-            }
-
-            SeccionConfiguracion("Apariencia") {
-                OpcionesTamanoTexto(contexto)
-                Spacer(modifier = Modifier.height(20.dp))
-                OpcionesModoPantalla(contexto)
-            }
-
-            SeccionConfiguracion("Ayuda") {
-                FilaNavegable(
-                    texto = "Líneas de ayuda y respirar con Lilu",
-                    accion = "Abrir líneas de ayuda",
-                    onClick = onAbrirAyuda
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                OpcionContacto(contexto)
+                CategoriaConfiguracion.AYUDA -> {
+                    SeccionConfiguracion("Líneas de ayuda y contacto") {
+                        FilaNavegable(
+                            texto = "Líneas de ayuda y respirar con Lilu",
+                            accion = "Abrir líneas de ayuda",
+                            onClick = onAbrirAyuda
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        OpcionContacto(contexto)
+                    }
+                }
             }
         }
     }
@@ -754,7 +840,8 @@ private fun OpcionRadio(texto: String, elegida: Boolean, onClick: () -> Unit) {
 @Composable
 private fun PreviewConfiguracion() {
     Box(modifier = Modifier.background(ColorFondoApp)) {
-        ContenidoConfiguracion(
+        ContenidoCategoria(
+            categoria = CategoriaConfiguracion.CUENTA,
             contexto = LocalContext.current,
             onVolver = {},
             onAbrirAyuda = {},
