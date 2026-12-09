@@ -12,7 +12,7 @@ App móvil (Android) de acompañamiento y emprendimiento para mujeres en situaci
 | Hospedaje del servidor | Render |
 
 ## Cómo instalar y usar la app
-1. Descarga el archivo **`crisalidaV1.3.0.apk`** desde la [última Release](https://github.com/kyevegz/crisalida/releases/latest) en un celular Android.
+1. Descarga el archivo **`crisalidaV1.4.0.apk`** desde la [última Release](https://github.com/kyevegz/crisalida/releases/latest) en un celular Android.
 2. Ábrelo y acepta **"Instalar apps de origen desconocido"** si el teléfono lo pide.
 3. Abre **Crisálida** e inicia sesión con las credenciales de prueba.
 4. Necesitas **conexión a internet**: la app consulta un servidor en la nube.
@@ -27,6 +27,16 @@ App móvil (Android) de acompañamiento y emprendimiento para mujeres en situaci
 | Camuflaje (galería de mariposas) | `carmina6` | `980236` |
 
 También puedes crear una cuenta nueva con **Crear cuenta**: eliges seudónimo, un PIN de 6 dígitos y un PIN de camuflaje, y respondes el radar de talentos (unos minutos).
+
+## Novedades de la versión 1.4.0
+**Perfil, Configuración y ventas más claros.** No cambian las reglas de pagos de la 1.3.0.
+- **Mis ventas (vendedoras):** en *Perfil → Mis ventas* se ve cada venta con su estado en palabras sencillas (por pagar, en curso, concluida, reembolsada o sin efecto), el precio, la comisión, cuándo se pagó y cuándo se libera el dinero. Se filtra por grupo y se cargan más ventas con «Ver más ventas». No se muestra ningún dato de quien compró. Si una venta tiene un reembolso, aparece ahí (ya no hay tarjeta aparte de «Reembolsos»). Necesita el servidor actualizado con la ruta `GET /pagos/ventas`.
+- **Perfil con pestañas:** la vendedora ve *Portafolio*, *Mis borradores* (con su número) y *Mis ventas*; se quitaron los botones de acceso. La compradora usa las mismas pestañas con sus opciones.
+- **Configuración por categorías:** en lugar de una lista larga, hay 4 categorías (*Seguridad*, *Cuenta*, *Apariencia* y *Ayuda*) y cada una abre su pantalla. Las pantallas de categorías también salen en blanco en aplicaciones recientes y no permiten capturas.
+- **¿Cómo subo de nivel?:** la tarjeta grande de nivel del Perfil ahora es una fila compacta que abre una pantalla con el requisito de cada nivel, el próximo nivel y cuántas flores faltan.
+- **Crear producto:** botón verde «+ Crear producto» al inicio del Marketplace (solo para vendedoras; no aparece a compradoras ni en camuflaje).
+- **Cobros:** cuando los cobros de la vendedora ya están activos, la tarjeta de Perfil se oculta y queda una fila con el estado en *Configuración → Cuenta*.
+- **Panel web del equipo y servidor:** el equipo ya puede aprobar publicaciones y retos, revisar reportes y reembolsos desde un panel web (repositorio [crisalidaPanel](https://github.com/kyevegz/crisalidaPanel)) con correo y contraseña; ver el README de [crisalidaBackend](https://github.com/kyevegz/crisalidaBackend).
 
 ## Novedades de la versión 1.3.0
 **Todo el trabajo de pagos, en modo de prueba** (con Stripe; no se cobra dinero real). Las reglas completas están en [`docs/reglas-de-pagos.md`](docs/reglas-de-pagos.md).
@@ -61,11 +71,11 @@ También puedes crear una cuenta nueva con **Crear cuenta**: eliges seudónimo, 
 - Los **borradores** de retos y productos se guardan **cifrados** (AES-256-GCM, llave del Keystore) solo en el teléfono, sin fotos ni la dirección privada, y se borran al cerrar sesión o con la salida de emergencia.
 - En la vista de **aplicaciones recientes** se ve el contenido de la app, salvo en las pantallas sensibles (bienestar, bitácora, perfil, configuración, registro, formularios de correo y datos, y códigos de recuperación), donde la miniatura sale en blanco. En Configuración → Seguridad, «Ocultar la app en recientes» la deja en blanco en todas las pantallas. El bloqueo de capturas de pantalla en pantallas sensibles es aparte y se puede apagar. En modo camuflaje no se oculta nada.
 
-## Limitaciones de la versión 1.3.0
+## Limitaciones de la versión 1.4.0
 - **Los pagos son de prueba:** el servidor usa las claves de prueba de Stripe. Antes de cobrar de verdad falta definir quién responde ante Stripe, resolver el IVA de la comisión, que una persona con conocimiento legal revise el aviso de privacidad y los términos (son un borrador), y cambiar a claves de producción (ver [`docs/reglas-de-pagos.md`](docs/reglas-de-pagos.md)).
 - Todavía no hay seguimiento de la **entrega de productos** (solo el de los retos): la compra se da por entregada cuando Stripe confirma el pago.
-- Las pantallas de pagos se probaron en un celular, pero la revisión completa con **TalkBack**, texto al 200 % y modo oscuro sigue pendiente (ver `docs/accesibilidad.md`).
-- **Administradores:** aprobar o rechazar publicaciones, retos y reembolsos ya se puede con las rutas `/admin` del servidor (con la llave del equipo), pero todavía no hay una app ni un panel web para hacerlo. Los contratistas siguen sin app propia: validar retos se simula con el panel `/demo` o con comandos SQL.
+- Las pantallas de pagos se probaron en un celular, pero la revisión de las pantallas nuevas (Mis ventas, Perfil con pestañas, Configuración por categorías y ¿Cómo subo de nivel?) y la revisión completa con **TalkBack**, texto al 200 % y modo oscuro sigue pendiente (ver `docs/accesibilidad.md`).
+- **Administradores:** aprobar o rechazar publicaciones, retos y reembolsos y revisar reportes se hace desde el panel web del equipo (repositorio [crisalidaPanel](https://github.com/kyevegz/crisalidaPanel)) o con las rutas `/admin` del servidor. Los contratistas siguen sin app propia: validar retos se simula con el panel `/demo` o con comandos SQL.
 - Si una publicación es **rechazada**, la app solo muestra el estado «Rechazado»; el motivo ya lo entrega el servidor, pero aún no se muestra en la pantalla.
 - Los **borradores** viven solo en el teléfono: no se pasan a otro teléfono y no incluyen fotos ni la dirección privada.
 - El servidor gratuito puede tardar en responder la primera vez (ver nota arriba).
@@ -125,4 +135,4 @@ Interpretación:
 | sfx_calma_inhala.ogg | Respirar con Lilu: fin de inhalar | 1.6 s | ~8 KB |
 | sfx_calma_exhala.ogg | Respirar con Lilu: fin de exhalar | 2.0 s | ~10 KB |
 
-**Origen:** sonidos propios del proyecto, generados por síntesis (ondas senoidales) con el script `tools/gen_sounds.py` (Python + NumPy/SciPy) y codificados a OGG Vorbis mono 44.1 kHz con ffmpeg (`-q:a 3`). No usan muestras ni material de terceros, por lo que no tienen restricciones de licencia y se distribuyen bajo la misma licencia que el resto del proyecto.
+**Origen:** sonidos propios del proyecto, generados por síntesis (ondas senoidales) con el script `tools/gen_sounds.py` (Python + NumPy/SciPy) y codificados a OGG Vorbis mono 44.1 kHz con ffmpeg (`-q:a 3`). No usan muestras ni material de terceros, por lo que no tienen restricciones de licencia y se distribuyen bajo la misma licencia que el resto del proyecto.  
