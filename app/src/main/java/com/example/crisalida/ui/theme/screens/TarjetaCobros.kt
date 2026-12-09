@@ -34,6 +34,8 @@ import com.example.crisalida.data.SesionActual
 import com.example.crisalida.data.cobrosNoDisponibles
 import com.example.crisalida.data.esEnlaceDeStripe
 import com.example.crisalida.data.estadoCobrosDe
+import com.example.crisalida.data.mostrarTarjetaCobros
+import com.example.crisalida.data.textoFilaCobros
 import com.example.crisalida.data.textosCobros
 import com.example.crisalida.ui.theme.JakartaSansFont
 import com.example.crisalida.ui.theme.OutfitFont
@@ -46,6 +48,7 @@ import kotlinx.coroutines.launch
  * Muestra en qué va su verificación con Stripe (sin activar, en revisión, activos) y, si hace falta, un botón que abre
  * el registro de Stripe en el navegador. Al volver a la app (aunque sea con el botón de atrás) el estado se consulta otra vez.
  * No se ve para la compradora, en modo camuflaje, ni cuando los pagos están apagados en el servidor.
+ * Cuando los cobros ya están activos tampoco se ve (15.1b): el estado queda en la fila «Cobros» de Configuración (FilaEstadoCobros).
  * Los datos de identidad nunca pasan por la app: los captura Stripe en su página.
  */
 @Composable
@@ -91,7 +94,8 @@ fun TarjetaCobros(modifier: Modifier = Modifier) {
     val estado = estadoCobrosDe(cuenta.estado, cuenta.puedeRecibirDinero)
     val textos = textosCobros(estado, cuenta.tieneCuenta)
 
-    MarcoCobros(modifier) {
+    // Con los cobros activos la tarjeta desaparece del Perfil (15.1b). El aviso de abajo sigue disponible.
+    if (mostrarTarjetaCobros(estado)) MarcoCobros(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 "Cobros", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 18.sp,
@@ -149,6 +153,47 @@ fun TarjetaCobros(modifier: Modifier = Modifier) {
             confirmButton = { TextButton(onClick = { mensaje = null }) { Text("Entendido", fontWeight = FontWeight.Bold, color = Paleta.titulo) } },
             containerColor = Paleta.superficie
         )
+    }
+}
+
+/**
+ * Fila «Cobros» de Configuración (issue 15.1b): el estado de los cobros de la vendedora, siempre visible aunque
+ * la tarjeta del Perfil ya no se muestre. Solo informa: activarlos o continuar el registro se hace desde el Perfil.
+ * No se ve para la compradora, en modo camuflaje ni con los pagos apagados en el servidor.
+ */
+@Composable
+fun FilaEstadoCobros(modifier: Modifier = Modifier) {
+    if (SesionActual.esCompradora || SesionActual.esCamuflaje) return
+
+    var intento by remember { mutableIntStateOf(0) }
+    val resultado by produceState<ResultadoApi<CuentaCobrosResponse>?>(null, intento) {
+        value = null
+        value = CobrosRepositorio.miEstado()
+    }
+    when (val r = resultado) {
+        null -> return
+        is ResultadoApi.Error -> {
+            if (cobrosNoDisponibles(r.codigoHttp)) return
+            Column(modifier.fillMaxWidth()) {
+                Text("Cobros", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Paleta.titulo)
+                MensajeError("No pudimos ver el estado de tus cobros. ${r.mensaje}", onReintentar = { intento++ })
+            }
+            return
+        }
+        is ResultadoApi.Exito -> Unit
+    }
+    val cuenta = (resultado as ResultadoApi.Exito).datos
+    val estado = estadoCobrosDe(cuenta.estado, cuenta.puedeRecibirDinero)
+    val textos = textosCobros(estado, cuenta.tieneCuenta)
+
+    // Un solo bloque para TalkBack: «Cobros, Activos. Tu cuenta está verificada…»
+    Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Cobros", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Paleta.titulo)
+            EtiquetaEstado(estado, textos.etiqueta)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(textoFilaCobros(estado), fontFamily = JakartaSansFont, fontSize = 14.sp, lineHeight = 19.sp, color = Paleta.textoGris)
     }
 }
 
