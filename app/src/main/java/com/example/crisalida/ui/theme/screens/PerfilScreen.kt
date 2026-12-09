@@ -59,6 +59,13 @@ import com.example.crisalida.data.DatosPersonalesRepositorio
 import com.example.crisalida.data.ResultadoApi
 import com.example.crisalida.data.SesionActual
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import com.example.crisalida.data.Borradores
+import com.example.crisalida.data.PestanaVendedora
+import com.example.crisalida.data.etiquetaPestanaVendedora
 import com.example.crisalida.ui.theme.screens.CrisalidaScaffold
 import com.example.crisalida.ui.theme.Paleta
 private val MkTitulo: Color get() = Paleta.titulo
@@ -105,6 +112,10 @@ fun PerfilScreen(
 ) {
     val scrollState = rememberScrollState()
 
+    var pestanaVendedora by rememberSaveable { mutableStateOf(PestanaVendedora.PORTAFOLIO.ordinal) }   // se conserva al volver de editar un borrador
+    var cuantosBorradores by remember { mutableIntStateOf(0) }
+    val contextoBorradores = LocalContext.current
+    LaunchedEffect(Unit) { cuantosBorradores = withContext(Dispatchers.IO) { Borradores.listar(contextoBorradores).size } }
     val scope = rememberCoroutineScope()
     var mostrarSelectorAvatar by remember { mutableStateOf(false) }
     var avatarSeleccionado by remember { mutableStateOf(SesionActual.avatar) }
@@ -372,85 +383,92 @@ fun PerfilScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // accesos: Portafolio y Mis borradores
-                    AccesosPortafolioYBorradores(onNavigate)
-                    Spacer(modifier = Modifier.height(16.dp))
+                    // pestañas del Perfil de la vendedora: Portafolio y Mis borradores (15.5b)
+                    PestanasPerfil(
+                        PestanaVendedora.values().map { etiquetaPestanaVendedora(it, cuantosBorradores) },
+                        pestanaVendedora
+                    ) { pestanaVendedora = it }
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                    //portafolio personal
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Portafolio personal",
-                                fontFamily = OutfitFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 24.sp,
-                                color = MkTitulo,
-                                modifier = Modifier.semantics { heading() }
+                    if (pestanaVendedora == PestanaVendedora.BORRADORES.ordinal) {
+                        SeccionBorradores(onNavigate, onCantidad = { cuantosBorradores = it })
+                    } else {
+                        //portafolio personal
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Portafolio personal",
+                                    fontFamily = OutfitFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 24.sp,
+                                    color = MkTitulo,
+                                    modifier = Modifier.semantics { heading() }
+                                )
+                                Text(
+                                    text = "${publicacionesPortafolio.size} publicaciones registradas",
+                                    fontFamily = JakartaSansFont,
+                                    fontSize = 13.sp,
+                                    color = MkSubtitulo
+                                )
+                            }
+                            TextButton(onClick = { onNavigate("portafolio_completo") }) {
+                                Text(
+                                    text = "Ver más >>",
+                                    fontFamily = OutfitFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = MkTitulo
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        //solo muestras 3 primeros publis del catálogo/portafolio
+                        when (val e = portafolio.estado) {
+                            is Carga.Cargando -> IndicadorCargando()
+                            is Carga.Falla -> ErrorDeCarga(e, portafolio.recargar, "No podemos mostrar tu portafolio sin conexión.")
+                            is Carga.Lista -> if (publicacionesPortafolio.isEmpty()) {
+                                Text(
+                                    text = "Aún no has publicado nada. ¡Anímate a subir tu primer producto o servicio!",
+                                    fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkSubtitulo
+                                )
+                            }
+                        }
+
+                        publicacionesPortafolio.take(3).forEach { pub ->
+                            ItemPortafolioCardFiel(
+                                pub = pub,
+                                onPausarClick = {
+                                    if (pub.estado == "En revisión" || pub.estado == "Rechazado") {
+                                        mensajeInfo = if (pub.estado == "En revisión")
+                                            "Tu publicación está en revisión. Cuando la aprobemos aparecerá en el marketplace."
+                                        else "Esta publicación no fue aprobada, así que no se puede pausar ni reactivar."
+                                    } else {
+                                        publicacionSeleccionadaParaAccion = pub
+                                        tipoAccionPendiente = if (pub.estado == "Pausado") "reactivar" else "pausar"
+                                    }
+                                },
+                                onEditarClick = { onEditar(pub.id) }
                             )
+                            Spacer(modifier = Modifier.height(14.dp))
+                        }
+
+                        Button(
+                            onClick = { onNavigate("publicar_producto") },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Paleta.verdeOscuro)
+                        ) {
                             Text(
-                                text = "${publicacionesPortafolio.size} publicaciones registradas",
-                                fontFamily = JakartaSansFont,
-                                fontSize = 13.sp,
-                                color = MkSubtitulo
+                                text = "+  Añadir nuevo producto",
+                                fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Paleta.blanco
                             )
                         }
-                        TextButton(onClick = { onNavigate("portafolio_completo") }) {
-                            Text(
-                                text = "Ver más >>",
-                                fontFamily = OutfitFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = MkTitulo
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    //solo muestras 3 primeros publis del catálogo/portafolio
-                    when (val e = portafolio.estado) {
-                        is Carga.Cargando -> IndicadorCargando()
-                        is Carga.Falla -> ErrorDeCarga(e, portafolio.recargar, "No podemos mostrar tu portafolio sin conexión.")
-                        is Carga.Lista -> if (publicacionesPortafolio.isEmpty()) {
-                            Text(
-                                text = "Aún no has publicado nada. ¡Anímate a subir tu primer producto o servicio!",
-                                fontFamily = JakartaSansFont, fontSize = 13.sp, color = MkSubtitulo
-                            )
-                        }
-                    }
-
-                    publicacionesPortafolio.take(3).forEach { pub ->
-                        ItemPortafolioCardFiel(
-                            pub = pub,
-                            onPausarClick = {
-                                if (pub.estado == "En revisión" || pub.estado == "Rechazado") {
-                                    mensajeInfo = if (pub.estado == "En revisión")
-                                        "Tu publicación está en revisión. Cuando la aprobemos aparecerá en el marketplace."
-                                    else "Esta publicación no fue aprobada, así que no se puede pausar ni reactivar."
-                                } else {
-                                    publicacionSeleccionadaParaAccion = pub
-                                    tipoAccionPendiente = if (pub.estado == "Pausado") "reactivar" else "pausar"
-                                }
-                            },
-                            onEditarClick = { onEditar(pub.id) }
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                    }
-
-                    Button(
-                        onClick = { onNavigate("publicar_producto") },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Paleta.verdeOscuro)
-                    ) {
-                        Text(
-                            text = "+  Añadir nuevo producto",
-                            fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Paleta.blanco
-                        )
                     }
 
                     Spacer(modifier = Modifier.height(20.dp))
@@ -988,12 +1006,12 @@ private fun PreviewTarjetaPublicacion() {
 }
 // Perfil de la compradora: pestañas «Mis retos» y «Mis compras».
 // «Mis retos» (lista, entregas, Validar y Rechazar) está en MisRetosPublicados.kt
+/**
+ * Las pestañas del Perfil: una barra redonda donde la seleccionada va en magenta. La usan la compradora
+ * (Mis retos, Mis compras, Mis borradores) y la vendedora (Portafolio, Mis borradores) (issue 15.5b).
+ */
 @Composable
-private fun ContenidoPerfilCompradora(
-    onPublicarReto: () -> Unit
-) {
-    var pestana by remember { mutableIntStateOf(0) }
-
+private fun PestanasPerfil(opciones: List<String>, seleccionada: Int, onSeleccion: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1001,15 +1019,15 @@ private fun ContenidoPerfilCompradora(
             .background(MkBarraFondo)
             .selectableGroup()
     ) {
-        listOf("Mis retos", "Mis compras", "Mis borradores").forEachIndexed { i, texto ->
-            val seleccionada = pestana == i
+        opciones.forEachIndexed { i, texto ->
+            val activa = seleccionada == i
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(if (seleccionada) Paleta.avatarSeleccionado else Color.Transparent)
-                    .selectable(selected = seleccionada, onClick = { pestana = i }, role = Role.Tab),
+                    .background(if (activa) Paleta.avatarSeleccionado else Color.Transparent)
+                    .selectable(selected = activa, onClick = { onSeleccion(i) }, role = Role.Tab),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -1019,11 +1037,20 @@ private fun ContenidoPerfilCompradora(
                     fontSize = 14.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-                    color = if (seleccionada) Paleta.blanco else MkSubtitulo
+                    color = if (activa) Paleta.blanco else MkSubtitulo
                 )
             }
         }
     }
+}
+
+@Composable
+private fun ContenidoPerfilCompradora(
+    onPublicarReto: () -> Unit
+) {
+    var pestana by remember { mutableIntStateOf(0) }
+
+    PestanasPerfil(listOf("Mis retos", "Mis compras", "Mis borradores"), pestana) { pestana = it }
     Spacer(modifier = Modifier.height(20.dp))
 
     if (pestana == 0) {

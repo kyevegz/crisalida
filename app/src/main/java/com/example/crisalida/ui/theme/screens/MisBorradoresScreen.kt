@@ -36,17 +36,6 @@ private val MkFondoTarjeta: Color get() = Paleta.fondoBorrador
  */
 @Composable
 fun MisBorradoresScreen(onNavigate: (String) -> Unit) {
-    val contexto = LocalContext.current
-    var borradores by remember { mutableStateOf<List<Borradores.Borrador>?>(null) }   // null = leyendo
-    var porEliminar by remember { mutableStateOf<Borradores.Borrador?>(null) }
-
-    LaunchedEffect(Unit) {
-        borradores = withContext(Dispatchers.IO) {
-            Borradores.migrar(contexto)   // por si quedó un borrador de una versión anterior
-            Borradores.listar(contexto)
-        }
-    }
-
     CrisalidaScaffold(currentTitle = "Mis borradores", selectedTab = 5, onNavigate = onNavigate) { innerPadding ->
         ContenidoCentrado(innerPadding) {
             Column(
@@ -69,41 +58,65 @@ fun MisBorradoresScreen(onNavigate: (String) -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
-                val lista = borradores
-                when {
-                    lista == null -> CircularProgressIndicator(color = MkTitulo)
-                    lista.isEmpty() -> Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(Icons.Outlined.BookmarkBorder, contentDescription = null, tint = MkTitulo, modifier = Modifier.size(48.dp))
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text("Aún no tienes borradores", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = MkTitulo, textAlign = TextAlign.Center)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            "Cuando dejes una publicación a medias y toques «Guardar Borrador», la encontrarás aquí para seguir cuando quieras.",
-                            fontFamily = JakartaSansFont, fontSize = 14.sp, lineHeight = 20.sp, color = MkSubtitulo, textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = { onNavigate("publicar_producto") },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Paleta.tituloFijo)
-                        ) { Text("Crear una publicación", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, color = Paleta.blanco) }
-                    }
-                    else -> lista.forEach { b ->
-                        TarjetaBorrador(
-                            b,
-                            onAbrir = { Borradores.porAbrir = b.id; onNavigate("publicar_producto") },
-                            onEliminar = { porEliminar = b }
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-                }
+                SeccionBorradores(onNavigate)
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+}
+
+/**
+ * La lista de borradores de este teléfono con «Abrir y editar» y «Eliminar» (con confirmación). La usan la pantalla
+ * «Mis borradores» y la pestaña del mismo nombre del Perfil (issue 15.5b). [onCantidad] avisa cuántos hay cada vez que cambia.
+ */
+@Composable
+fun SeccionBorradores(onNavigate: (String) -> Unit, onCantidad: (Int) -> Unit = {}) {
+    val contexto = LocalContext.current
+    var borradores by remember { mutableStateOf<List<Borradores.Borrador>?>(null) }   // null = leyendo
+    var porEliminar by remember { mutableStateOf<Borradores.Borrador?>(null) }
+
+    LaunchedEffect(Unit) {
+        borradores = withContext(Dispatchers.IO) {
+            Borradores.migrar(contexto)   // por si quedó un borrador de una versión anterior
+            Borradores.listar(contexto)
+        }
+    }
+    LaunchedEffect(borradores) { borradores?.let { onCantidad(it.size) } }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        val lista = borradores
+        when {
+            lista == null -> CircularProgressIndicator(color = MkTitulo)
+            lista.isEmpty() -> Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(Icons.Outlined.BookmarkBorder, contentDescription = null, tint = MkTitulo, modifier = Modifier.size(48.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Aún no tienes borradores", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = MkTitulo, textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "Cuando dejes una publicación a medias y toques «Guardar Borrador», la encontrarás aquí para seguir cuando quieras.",
+                    fontFamily = JakartaSansFont, fontSize = 14.sp, lineHeight = 20.sp, color = MkSubtitulo, textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = { onNavigate("publicar_producto") },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Paleta.tituloFijo)
+                ) { Text("Crear una publicación", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, color = Paleta.blanco) }
+            }
+            else -> lista.forEach { b ->
+                TarjetaBorrador(
+                    b,
+                    onAbrir = { Borradores.porAbrir = b.id; onNavigate("publicar_producto") },
+                    onEliminar = { porEliminar = b }
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
+
     }
 
     porEliminar?.let { b ->
@@ -145,29 +158,6 @@ private fun TarjetaBorrador(b: Borradores.Borrador, onAbrir: () -> Unit, onElimi
                     Text("Eliminar", fontFamily = JakartaSansFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MkTitulo)
                 }
             }
-        }
-    }
-}
-
-/** Los dos accesos del Perfil de la vendedora: Portafolio y Mis borradores (con cuántos hay). */
-@Composable
-fun AccesosPortafolioYBorradores(onNavigate: (String) -> Unit) {
-    val contexto = LocalContext.current
-    var cuantos by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { cuantos = withContext(Dispatchers.IO) { Borradores.listar(contexto).size } }
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedButton(
-            onClick = { onNavigate("portafolio_completo") },
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)
-        ) { Text("Portafolio", fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MkTitulo) }
-        OutlinedButton(
-            onClick = { onNavigate("mis_borradores") },
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)
-        ) {
-            Text(
-                if (cuantos > 0) "Mis borradores ($cuantos)" else "Mis borradores",
-                fontFamily = OutfitFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MkTitulo, maxLines = 1
-            )
         }
     }
 }
