@@ -4,6 +4,8 @@ import com.example.crisalida.data.EstadoCobros
 import com.example.crisalida.data.cobrosNoDisponibles
 import com.example.crisalida.data.esEnlaceDeStripe
 import com.example.crisalida.data.estadoCobrosDe
+import com.example.crisalida.data.mostrarTarjetaCobros
+import com.example.crisalida.data.textoFilaCobros
 import com.example.crisalida.data.textosCobros
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -96,5 +98,40 @@ class CobrosTest {
         assertFalse(cobrosNoDisponibles(0))      // sin respuesta: se muestra con «Reintentar»
         assertFalse(cobrosNoDisponibles(502))
         assertNotNull(textosCobros(EstadoCobros.ACTIVOS, true).detalle)
+    }
+
+    // ---- 15.1b: la tarjeta del Perfil desaparece con los cobros activos; Configuración sigue mostrando el estado
+
+    @Test
+    fun laTarjetaDelPerfilSoloSeVeMientrasHayAlgoQueHacer() {
+        assertTrue(mostrarTarjetaCobros(EstadoCobros.SIN_ACTIVAR))
+        assertTrue(mostrarTarjetaCobros(EstadoCobros.EN_REVISION))
+        assertFalse(mostrarTarjetaCobros(EstadoCobros.ACTIVOS))
+    }
+
+    @Test
+    fun conCuentaVerificadaLaTarjetaSeOcultaAunqueElEstadoVengaPendiente() {
+        // puedeRecibirDinero manda sobre el texto del estado
+        assertFalse(mostrarTarjetaCobros(estadoCobrosDe("pendiente", puedeRecibirDinero = true)))
+        assertFalse(mostrarTarjetaCobros(estadoCobrosDe("verificada")))
+        assertTrue(mostrarTarjetaCobros(estadoCobrosDe("algo_nuevo")))
+    }
+
+    @Test
+    fun laFilaDeConfiguracionTieneUnTextoPorEstadoYDiceDondeActivarlos() {
+        val textos = EstadoCobros.values().map { textoFilaCobros(it) }
+        assertEquals(textos.size, textos.toSet().size)
+        assertTrue(textoFilaCobros(EstadoCobros.SIN_ACTIVAR).contains("Perfil"))
+        assertTrue(textoFilaCobros(EstadoCobros.EN_REVISION).contains("Perfil"))
+        assertTrue(textoFilaCobros(EstadoCobros.ACTIVOS).contains("ya se te puede pagar"))
+    }
+
+    @Test
+    fun laFilaNoPideDatosNiPrometeBotones() {
+        for (e in EstadoCobros.values()) {
+            val t = textoFilaCobros(e).lowercase()
+            assertFalse(t.contains("cuenta bancaria"))
+            assertFalse(t.contains("contraseña"))
+        }
     }
 }
